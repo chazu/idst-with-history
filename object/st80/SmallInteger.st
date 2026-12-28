@@ -30,8 +30,10 @@ Object isSmallInteger		[ ^false ]
 SmallInteger hash		[ ^self bitAnd: 0x00FFFFFF ]
 SmallInteger identityHash	[ ^self bitAnd: 0x00FFFFFF ]
 
-SmallInteger maxVal	{ return (oop)((-1UL >> 1)    ); }
-SmallInteger minVal	{ return (oop)((-1UL >> 1) + 2); }
+"A SmallInteger has 31 bits on every machine, also if a pointer has 64."
+
+SmallInteger maxVal	{ return (oop) 0x7fffffffL; }
+SmallInteger minVal	{ return (oop)-0x7fffffffL; }
 
 SmallInteger digitLength
 [
@@ -76,8 +78,8 @@ SmallInteger - aNumber
 SmallInteger * aNumber
 [
     { if ((long)v_aNumber & 1) {
-	int l= (int)(long)v_self >> 1, r= (int)(long)v_aNumber >> 1, s= l * r;
-        if (((s ^ (s << 1)) >= 0) && ((r == 0) || (s / r == l))) return (oop)(long)(s << 1 | 1);
+	long long s= (long long)((long)v_self >> 1) * ((long)v_aNumber >> 1);
+        if ((s >= -(1LL << 30)) && (s < (1LL << 30))) return (oop)(long)(s * 2 + 1);
     } }.
     ^super * aNumber
 ]

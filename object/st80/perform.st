@@ -51,32 +51,40 @@ Object perform: aSymbol with: a with: b with: c with: d with: e	[ ^self _perform
 
 Object _perform: s
 {
-#ifdef _sendv
-# define V_SEND (struct __send *)v__closure
-#else
-# define V_SEND v__closure
-#endif
 #ifdef STAGE1
 # define V_SELF v_self
 #else
 # define V_SELF v_self, v_self
 #endif
-  struct __closure *c= _libid->bind(v_s, v_self);
-  return (c->method)(V_SEND, V_SELF);
+#ifdef _sendv
+  /* the callee needs a __send of its own: a method with "..." finds its arguments there */
+# define PERFORM(TYPE, N, ARG...) ({					\
+    struct __closure *_c= _libid->bind(v_s, (TYPE));			\
+    oop _a[]= { 0, ##ARG };						\
+    struct __send _s= { v_s, (N), v_self, v_self, _c, _a + 1 };		\
+    (_c->method)(&_s, V_SELF, ##ARG);					\
+  })
+#else
+# define PERFORM(TYPE, N, ARG...) ({					\
+    struct __closure *_c= _libid->bind(v_s, (TYPE));			\
+    (_c->method)(v__closure, V_SELF, ##ARG);				\
+  })
+#endif
+  return PERFORM(v_self, 1);
 }
 
-Object _perform: s w: a				{ struct __closure *c= _libid->bind(v_s, v_self);  return (c->method)(V_SEND, V_SELF, v_a); }
-Object _perform: s w: a w: b			{ struct __closure *c= _libid->bind(v_s, v_self);  return (c->method)(V_SEND, V_SELF, v_a, v_b); }
-Object _perform: s w: a w: b w: c		{ struct __closure *c= _libid->bind(v_s, v_self);  return (c->method)(V_SEND, V_SELF, v_a, v_b, v_c); }
-Object _perform: s w: a w: b w: c w: d		{ struct __closure *c= _libid->bind(v_s, v_self);  return (c->method)(V_SEND, V_SELF, v_a, v_b, v_c, v_d); }
-Object _perform: s w: a w: b w: c w: d w: e	{ struct __closure *c= _libid->bind(v_s, v_self);  return (c->method)(V_SEND, V_SELF, v_a, v_b, v_c, v_d, v_e); }
+Object _perform: s w: a				{ return PERFORM(v_self, 2, v_a); }
+Object _perform: s w: a w: b			{ return PERFORM(v_self, 3, v_a, v_b); }
+Object _perform: s w: a w: b w: c		{ return PERFORM(v_self, 4, v_a, v_b, v_c); }
+Object _perform: s w: a w: b w: c w: d		{ return PERFORM(v_self, 5, v_a, v_b, v_c, v_d); }
+Object _perform: s w: a w: b w: c w: d w: e	{ return PERFORM(v_self, 6, v_a, v_b, v_c, v_d, v_e); }
 
 Object in: aType perform: aSymbol	[ ^self in: aType _perform: (SelectorTable at: aSymbol) ]
 Object in: aType  perform: s with: a	[ ^self in: aType _perform: (SelectorTable at: s) with: a ]
 
-Object in: aType _perform: s		{ struct __closure *c= _libid->bind(v_s, v_aType);  return (c->method)(V_SEND, V_SELF); }
+Object in: aType _perform: s		{ return PERFORM(v_aType, 1); }
 
-Object in: aType _perform: s with: a	{ struct __closure *c= _libid->bind(v_s, v_aType);  return (c->method)(V_SEND, V_SELF, v_a); }
+Object in: aType _perform: s with: a	{ return PERFORM(v_aType, 2, v_a); }
 
 PerformWithArgumentsSelectors : Array ()
 [

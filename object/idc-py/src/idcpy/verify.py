@@ -42,6 +42,8 @@ def extract_sources(directory):
 
 def compile_bootstrap(root, command):
     options, file, _ = parse_arguments(command)
+    options.original = True
+    options.slots_capture_self = False
     options.stamp = STAMP
     options.path_map = (str(root), AUTHOR_ROOT)
     directory = root / ("st80" if (root / "st80" / file).exists() else "idc")

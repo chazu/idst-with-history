@@ -6,6 +6,10 @@ uv = "0.9.18"
 description = "Compare the output with the C files in object/boot/src"
 run = "uv run python -m idcpy.verify"
 
+[tasks.build]
+description = "Build the runtime, the libraries and idc1 for this machine, in build/"
+run = "uv run python -m idcpy.build build"
+
 [tasks.test]
 description = "Run all tests"
 run = "uv run pytest"

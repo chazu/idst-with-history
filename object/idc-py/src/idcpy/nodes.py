@@ -151,7 +151,7 @@ class WordArrayNode(LiteralNode):
         super().encode(encoder)
 
     def gen_definition(self, gen):
-        gen.define_array(f"static int wl_{self.tag}", self.value)
+        gen.define_words(self.tag, self.value)
 
     def gen_initialisation(self, gen):
         gen.initialise_literal(self, len(self.value), f"wl_{self.tag}")
@@ -482,7 +482,7 @@ class MethodNode(BlockNode):
         if self.scope.has_nlr:
             gen.declare_non_local_return()
         if self.variadic:
-            gen.declare_variadic(self.arguments[-1])
+            gen.declare_variadic(self.arguments)
         gen.define_temporaries(self.stack_temporaries())
         gen.save_arguments(self.arguments)
         if self.scope.has_nlr:

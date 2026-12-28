@@ -15,9 +15,10 @@ def parse_arguments(arguments):
         "--path-map", metavar="OLD=NEW", help="replace OLD at the start of recorded source paths"
     )
     extensions.add_argument(
-        "--slots-capture-self",
-        action="store_true",
-        help="a slot in a block also captures self, as in revision 602 and later",
+        "--original",
+        choices=["bootstrap", "current"],
+        help="generate the same C as the original idc1, for 32-bit machines: "
+        "the idc1 that generated object/boot/src, or the one in object/idc",
     )
     parser = argparse.ArgumentParser(prog="idc1", description="Compile Id source to C.", parents=[extensions])
     parser.add_argument("file")
@@ -36,7 +37,7 @@ def parse_arguments(arguments):
     parser.add_argument("-M", action="store_true", help="do not inline control structures")
     parser.add_argument("-S", action="store_true", help="do not inline == and ~~")
     parser.add_argument("-T", action="store_true", help="do not inline integer arithmetic")
-    parser.add_argument("-N", choices="01", default="0", metavar="LEVEL", help="cache level: 0 or 1")
+    parser.add_argument("-N", choices="01", default="0", metavar="LEVEL", help="cache level, only for --original: 0 or 1")
     parser.add_argument("-x", choices=["native"], default="native", metavar="MODEL", help="execution model: native")
 
     parsed = parser.parse_args(arguments)
@@ -50,7 +51,8 @@ def parse_arguments(arguments):
         inline_arithmetic=not parsed.T,
         inline_cache=parsed.N == "1",
         command=command,
-        slots_capture_self=parsed.slots_capture_self,
+        original=parsed.original is not None,
+        slots_capture_self=parsed.original != "bootstrap",
     )
     if parsed.stamp is not None:
         options.stamp = parsed.stamp

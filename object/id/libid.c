@@ -252,7 +252,7 @@ static oop _vtable___alloc_(oop _thunk, oop state, oop self, size_t size)
 static oop _vector__grow(oop _thunk, oop state, oop self)
 {
   oop newVector= 0;
-  int newSize= 0;
+  size_t newSize= 0;
   assert(isMemberOf(self, _vector));
   dprintf("_vector__grow(%p, %p, %p)\n", _thunk, self, state);
   newSize= self->vector.size * 2;
@@ -860,7 +860,7 @@ void _libid_method(oop type, oop selector, _imp_t method)
   oop vt= 0;
   dprintf("_libid_method(%p, %p<%s>, %p)\n", type, selector, selector->selector.elements, method);
   vt= _sendv(s__vtable, 1, type);
-  _sendv(s_methodAt_put_with_, 4, vt, selector, method, 0);
+  _sendv(s_methodAt_put_with_, 4, vt, selector, method, (oop)0);
 }
 
 oop _libid_alloc(oop type, size_t size)
@@ -909,7 +909,7 @@ void *_libid_param(int index)
   switch (index)
     {
     case -1:	return (void *)(long)errno;
-    case  0:	return (void *)id_argc;
+    case  0:	return (void *)(long)id_argc;
     case  1:	return (void *)id_argv;
     case  2:	return (void *)id_envp;
 #  if USE_GC
@@ -919,9 +919,9 @@ void *_libid_param(int index)
     case  5:	return (void *)SYSARCH;
     case  6:	return (void *)SYSOS;
 #  if defined(WIN32)
-    case  7:	return (void *)'\\';
+    case  7:	return (void *)(long)'\\';
 #  else
-    case  7:	return (void *)'/';
+    case  7:	return (void *)(long)'/';
 #  endif
     }
   return 0;
@@ -963,17 +963,17 @@ void *_libid_enter(struct __methodinfo *info)
       if (positions)
 	{
 	  maxPosition *= 2;
-	  positions= (struct position *)realloc(positions, sizeof(struct position) * maxPosition);
+	  positions= (struct position *)realloc(positions, sizeof(struct position) * (size_t)maxPosition);
 	}
       else
 	{
 	  maxPosition= 128;
-	  positions= (struct position *)malloc(sizeof(struct position) * maxPosition);
+	  positions= (struct position *)malloc(sizeof(struct position) * (size_t)maxPosition);
 	}
     }
   p= positions + position;
   p->info= info;
-  p->line= info->sourceStart;
+  p->line= (int)info->sourceStart;
   return (void *)(long)position++;
 }
 
@@ -1007,12 +1007,12 @@ char *_libid_backtrace(void)
   size *= 2;
   {
     int offset= 0;
-    result= _libid_balloc(size);
+    result= _libid_balloc((size_t)size);
     for (i= position;  i--;)
       {
 	char *base= strrchr(positions[i].info->file, '/');
 	if (base) positions[i].info->file= base + 1;
-	if (indent < (len= strlen(positions[i].info->file)))
+	if (indent < (len= (int)strlen(positions[i].info->file)))
 	  indent= len;
       }
     indent += 9;
@@ -1104,7 +1104,7 @@ struct __libid *_libid_init(int *argcp, char ***argvp, char ***envpp)
 
 # define method(type, sel, var)								\
   s_##var= _selector___intern_(0, _selector, _selector, sel);				\
-  _sendv(s_methodAt_put_with_, 4, type##_vtable, s_##var, (_imp_t)type##__##var, 0);
+  _sendv(s_methodAt_put_with_, 4, type##_vtable, s_##var, (_imp_t)type##__##var, (oop)0);
 
   method(_selector, "_intern:",   	  _intern_);
   method(_object,   "_delegate", 	  _delegate);

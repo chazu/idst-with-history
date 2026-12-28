@@ -1,16 +1,32 @@
 # idc-py
 
-This is a Python version of `idc1`, the Id compiler that translates `.st` files to C.
+This is a Python version of `idc1`, the Id compiler that translates `.st` files to C. It has two outputs:
 
-`object/boot/src` holds the C files that bootstrap Id. Id is written in Id, so an older Id compiler generated those files. That compiler binary is not in the repository. This program does the same work and needs only Python: from the sources of commit `64c8ed2`, it generates all 85 files, byte for byte.
+- By default, it writes C that is correct on 64-bit machines. That C needs the runtime in `object/id`.
+- With `--original bootstrap`, it writes the same C as the compiler that generated `object/boot/src`. That compiler binary is not in the repository. From the sources of commit `64c8ed2`, all 85 files are identical, byte for byte.
 
 ## Use
 
 Install [mise](https://mise.jdx.dev). It supplies Python and uv.
 
 ```sh
-mise run verify                     # compare with object/boot/src
-mise run test                       # run all tests
+mise run build       # build the runtime, the libraries and idc1 in build/
+mise run test        # run all tests
+mise run verify      # compare --original bootstrap with object/boot/src
+```
+
+To build and run a program:
+
+```sh
+uv run python -m idcpy.build build ../examples/hw/hw.st
+IDC_LIBDIR=$PWD/build/ build/hw
+```
+
+Without `--gc PREFIX`, the program never frees memory. `PREFIX` is the place of an installed Boehm collector, for example `/opt/homebrew/opt/bdw-gc`.
+
+To generate only C:
+
+```sh
 uv run idc1 -I../st80 -c ../idc/Scope.st -o Scope.o.c
 ```
 
@@ -23,9 +39,25 @@ uv = "path:/opt/homebrew/opt/uv"
 
 The single-letter options are those of the original. `idc1 --help` lists them. These options are new, and the program does not record them in the output:
 
+- `--original bootstrap` generates the C of the 2008 bootstrap compiler. `--original current` generates the C of the compiler in `object/idc`.
 - `--stamp TEXT` sets the time in the first line.
 - `--path-map OLD=NEW` changes the start of the source paths in the output.
-- `--slots-capture-self` selects the slot access of the current `object/idc` sources.
+
+## 64-bit output
+
+| Subject | Original | Default |
+| --- | --- | --- |
+| Call of a method | through a variadic type, which fails on Apple arm64 | through a type with the exact number of `oop` parameters |
+| C values in a send | `int`, where the method reads the width of a pointer | cast to `oop` |
+| Slot offset and size | multiples of 4 | `offsetof` and `sizeof` |
+| Integer arithmetic | `int`, and the check depends on overflow | `long long`, which cannot overflow here |
+| `...` in a method | `va_list` | an array that the sender supplies |
+
+A `SmallInteger` has 31 bits on every machine, because the primitives in `st80` assume that. Larger values become large integers.
+
+A send supplies the array for `...` only if it has more arguments than its selector names, as in `foo: 1 : 2`. After the last argument, `...` answers nil. C code in a method with `...` cannot use `va_arg`.
+
+The compiler in `object/idc` still generates the original C. That C works on arm64 with the runtime in `object/id`, except for methods with `...`.
 
 ## Source files
 
@@ -35,20 +67,23 @@ The single-letter options are those of the original. `idc1 --help` lists them. T
 | `parser.py` | `Parser.st` |
 | `nodes.py` | `*Node.st` |
 | `encoder.py` | `Encoder.st`, `Scope.st`, `*VariableNode.st` |
-| `generator.py` | `CCodeGenerator.st` |
+| `generator.py` | `CCodeGenerator.st`, changed for 64-bit machines |
+| `original.py` | `CCodeGenerator.st`, the parts that are different |
 | `compiler.py` | `Compiler.st`, `CompilerOptions.st` |
 | `cli.py` | `idc1.st` |
 | `st80.py` | the parts of `st80` that affect the output |
 | `verify.py` | none: compares the output with the bootstrap |
+| `build.py` | none: builds programs, as the `idc` script does |
 
 ## Facts that the bootstrap files show
 
 - The order of the selector table is the order of a Smalltalk `Dictionary`. The hash of a string starts from the address of the `String` object, so the order depends on the process. The low bits of that value in the 2008 process were 38 (modulo 512). `BOOTSTRAP_SEED` holds it.
 - The time in the first line of each file is `\x04,$`. `strftimeZulu` returned a pointer to a stack buffer that was no longer valid.
-- The bootstrap compiler is older than the current sources. In commit `838b3e3` (2008-12-01), a slot in a block began to capture `self` as well as `stateful_self`. The default here is the older behavior.
+- The bootstrap compiler is older than the current sources. In commit `838b3e3` (2008-12-01), a slot in a block began to capture `self` as well as `stateful_self`. Only `--original bootstrap` has the older behavior.
 
 ## Differences from the original
 
+- `-N 1` has an effect only with `--original`.
 - `-x managed` (`CManagedCodeGenerator.st`) and `-v` do not exist here.
 - Without `-o`, the original writes the program inside quotes. This program writes plain C.
 - The text of some error messages is different.

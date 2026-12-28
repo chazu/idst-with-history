@@ -9,6 +9,7 @@ from .encoder import Encoder
 from .errors import CompileError
 from .generator import Generator
 from .nodes import ImportNode, PrototypeNode
+from .original import OriginalGenerator
 from .parser import Parser
 from .st80 import BOOTSTRAP_SEED, tokenized
 
@@ -24,7 +25,8 @@ class Options:
     command: list = field(default_factory=list)  # recorded in the output
 
     # These have no equivalent in the original compiler.
-    slots_capture_self: bool = False  # the behavior of revision 602 and later
+    original: bool = False  # generate the same C as the original, for 32-bit machines
+    slots_capture_self: bool = True  # false: the behavior before revision 602
     stamp: str = field(default_factory=lambda: f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S Z}")
     path_map: tuple = ("", "")  # replaces the start of each recorded source path
     seed: int = BOOTSTRAP_SEED
@@ -81,8 +83,8 @@ class Compiler:
     def compile(self, file_name):
         """Answer the C program for a source file."""
         self.input(file_name)
-        generator = Generator(Encoder(self), self.options)
-        return generator.generate(self.program, os.path.basename(file_name))
+        generator = OriginalGenerator if self.options.original else Generator
+        return generator(Encoder(self), self.options).generate(self.program, os.path.basename(file_name))
 
     def warn(self, message, position):
         print(f"{position}: {message}", file=sys.stderr)

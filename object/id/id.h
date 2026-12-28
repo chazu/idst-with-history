@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
+#include <stddef.h>
 #include <setjmp.h>
 #include <string.h>
 #include <ctype.h>
@@ -26,6 +27,8 @@
 #   define GC_DLL 1
 # endif
 # include <gc/gc.h>
+#else
+# define GC_INIT()
 #endif
 
 #if defined(WIN32)
@@ -53,8 +56,14 @@
 typedef struct t__object *oop;
 
 struct __send;
-typedef oop (*_imp_t)(struct __send *_send, ...);
 
+/* Storage type for any method.  This is deliberately not "(struct __send *, ...)":
+ * no method is variadic, and some ABIs (Apple arm64) pass variadic arguments
+ * differently.  A call through "()" passes them as an ordinary call does, but
+ * the caller must supply arguments of the right width: an integer argument has
+ * to be cast to oop.  "()" means "(void)" in C23, so use -std=gnu17 or earlier. */
+
+typedef oop (*_imp_t)();
 
 struct __closure
 {
@@ -75,6 +84,9 @@ struct __send
   oop		    receiver;
   oop		    state;
   struct __closure *closure;
+  oop		   *args;	/* the arguments after the receiver, or 0.  Only a send with more
+				 * arguments than its selector names (foo: 1 : 2) sets this, and
+				 * only a method with "..." reads it.  nArgs counts the receiver. */
 };
 
 struct __slotinfo
