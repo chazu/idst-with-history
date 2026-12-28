@@ -308,6 +308,9 @@ class Generator:
     def load_variable(self, variable, location):
         self.line(f"  _{location}= v_{variable.name};")
 
+    def load_own_closure(self, location):
+        self.line(f"  _{location}= (oop)((struct __send *)v__closure)->closure;")
+
     def store_variable(self, variable, location):
         self.line(f"  v_{variable.name}= _{location};")
 

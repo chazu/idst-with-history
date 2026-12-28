@@ -4,6 +4,7 @@ encode() assigns stack locations and finds variables.  A top-level node then
 answers four messages: declare, define, implement and initialise.
 """
 
+from .encoder import GlobalVariable
 from .errors import CompileError
 from .st80 import is_small
 
@@ -182,6 +183,8 @@ class ArrayNode(LiteralNode):
 
 
 class VariableNode(Node):
+    is_own_closure = False
+
     def __init__(self, name, position):
         super().__init__(position)
         self.name = name
@@ -190,6 +193,11 @@ class VariableNode(Node):
         self.variable = encoder.find(self.name, self.position)
         self.level = encoder.level
         self.location = encoder.push()
+        # In a method, "_closure" is the closure that holds the method, not the type.
+        if self.name == "_closure" and isinstance(self.variable, GlobalVariable) and not encoder.options.original:
+            self.is_own_closure = encoder.method_type is not None
+            if self.level > 1:
+                raise CompileError("'_closure' is not available in a block", self.position)
 
     def encode_lvalue(self, encoder, location):
         self.variable = encoder.find(self.name, self.position)
@@ -197,7 +205,9 @@ class VariableNode(Node):
         self.location = location
 
     def generate(self, gen):
-        if self.variable.is_free:
+        if self.is_own_closure:
+            gen.load_own_closure(self.location)
+        elif self.variable.is_free:
             self.variable.load_free(gen, self.level, self.location)
         else:
             self.variable.load(gen, self.location)

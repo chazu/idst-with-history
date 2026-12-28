@@ -41,17 +41,18 @@ WeakArray at: anInteger put: anObject
     {
         if (((long)v_anInteger & 1) && ((long)v_anInteger > 1) && ((long)v_anInteger <= (long)self->v_size))
 	    {
-		void *ptr= (void *)(self->v__pointers) + ((long)v_anInteger >> 1) - 1;
-	        if (*(oop *)ptr)
-	            _libid->gc_unregisterDisappearingLink(ptr);
+		oop *ptr= (oop *)(self->v__pointers) + ((long)v_anInteger >> 1) - 1;
+	        if (*ptr && _libid->gc_unregisterDisappearingLink)	/* 0 if there is no collector */
+	            _libid->gc_unregisterDisappearingLink((void **)ptr);
 	    }
     }.
     super at: anInteger put: anObject.
     {
 	if (v_anObject && !((long)v_anObject & 1))
 	    {
-		void *ptr= (void *)(self->v__pointers) + ((long)v_anInteger >> 1) - 1;
-	        _libid->gc_generalRegisterDisappearingLink(ptr, &(v_anObject->_vtable[-1]));
+		oop *ptr= (oop *)(self->v__pointers) + ((long)v_anInteger >> 1) - 1;
+	        if (_libid->gc_generalRegisterDisappearingLink)
+	            _libid->gc_generalRegisterDisappearingLink((void **)ptr, &(v_anObject->_vtable[-1]));
 	    }
     }.
     ^anObject

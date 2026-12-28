@@ -82,6 +82,14 @@ def test_extra_arguments(tmp_path):
     assert "_1=_sendv(s_v_, 2, _1, _2);" in code
 
 
+def test_closure_in_method(tmp_path):
+    code = compile_text(tmp_path, "{ external } _closure () { internal } T () T m [ ^_closure ] [ _closure ]")
+    assert code.count("_1= (oop)((struct __send *)v__closure)->closure;") == 1
+    assert code.count("_1= v__closure;") == 1  # outside a method it is the type
+    with pytest.raises(CompileError, match="not available in a block"):
+        compile_text(tmp_path, "{ external } _closure () { internal } T () T m [ ^[_closure] ]")
+
+
 def test_many_arguments(tmp_path):
     code = compile_expression(tmp_path, "x foo: " + " : ".join("x" * 12))
     assert "typedef oop (*_imp13_t)(" in code and "_imp14_t" not in code

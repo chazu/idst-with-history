@@ -691,7 +691,7 @@ struct __lookup _libid_bind2(oop selector, oop receiver)
 #  if GLOBAL_MCACHE
     probe= (((unsigned long)vtable << 2) ^ ((unsigned long)selector >> 3)) & (GLOBAL_MCACHE - 1);
     entry= _libid_mcache[probe];
-    if (entry->selector == selector && entry->vtable == vtable)
+    if (entry && entry->selector == selector && entry->vtable == vtable)
       return (struct __lookup){ (struct __closure *)entry->closure, fragment };
 #  endif
     assoc= recursionGuard++ ? _vtable__lookup_(0, vtable, vtable, selector) : _sendv(s_lookup_, 2, vtable, selector);

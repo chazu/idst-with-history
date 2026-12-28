@@ -40,6 +40,16 @@ def test_slot_information(builder):
     assert "'_arity'->8->8" in run(builder, "slotnames")
 
 
+def test_closure_data(builder):
+    builder.program(OBJECT / "examples/forward/forward.st")
+    assert run(builder, "forward") == "Foo two\nBar one\nFoo one: 42\n"
+
+
+def test_weak_array(builder):
+    builder.program(PROGRAMS / "weak.st")
+    assert run(builder, "weak") == "1\nnil\n'c'\n'd'\n"
+
+
 def words(text):
     """The text without the order that a Dictionary gives, which changes from run to run."""
     lines = text.replace("Scope(", "Scope ").replace(") */", " */").splitlines()[1:]

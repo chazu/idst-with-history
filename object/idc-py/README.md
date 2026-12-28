@@ -57,6 +57,8 @@ A `SmallInteger` has 31 bits on every machine, because the primitives in `st80` 
 
 A send supplies the array for `...` only if it has more arguments than its selector names, as in `foo: 1 : 2`. After the last argument, `...` answers nil. C code in a method with `...` cannot use `va_arg`.
 
+In a method, `_closure` is the closure that holds the method. `_closure data` is thus the value that `methodAt:put:with:` stored. The original gives the wrong object there. In a block, the compiler rejects `_closure`.
+
 The compiler in `object/idc` still generates the original C. That C works on arm64 with the runtime in `object/id`, except for methods with `...`.
 
 ## Source files
