@@ -550,8 +550,20 @@ _Noreturn void _libid_nlreturn(jmp_buf *target, oop result)
 
 /* ---- debugging ---- */
 
+static void (*enterHook)(size_t frame);
+static void (*lineHook )(size_t frame);
+static void (*leaveHook)(size_t frame);
+
+void _libid_useDebugger(void (*enter)(size_t frame), void (*line)(size_t frame), void (*leave)(size_t frame))
+{
+  enterHook= enter;
+  lineHook= line;
+  leaveHook= leave;
+}
+
 size_t _libid_enter(struct __methodinfo *info)
 {
+  size_t frame= 0;
   if (depth == maxDepth)
     {
       size_t size= maxDepth ? maxDepth * 2 : 128;
@@ -560,8 +572,19 @@ size_t _libid_enter(struct __methodinfo *info)
       frames= larger;
       maxDepth= size;
     }
-  frames[depth]= (struct frame){ info, info->line };
-  return depth++;
+  frame= depth++;
+  frames[frame]= (struct frame){ info, info->line };
+  if (enterHook) enterHook(frame);
+  return frame;
+}
+
+static void unwind(size_t size)
+{
+  while (depth > size)
+    {
+      if (leaveHook) leaveHook(depth - 1);
+      --depth;
+    }
 }
 
 /* Only the newest method that still runs can call these, so any frame above
@@ -569,11 +592,12 @@ size_t _libid_enter(struct __methodinfo *info)
 
 void _libid_line(size_t frame, int line)
 {
-  depth= frame + 1;
+  unwind(frame + 1);
   frames[frame].line= line;
+  if (lineHook) lineHook(frame);
 }
 
-void _libid_leave(size_t frame)				{ depth= frame; }
+void _libid_leave(size_t frame)				{ unwind(frame); }
 
 struct __methodinfo *_libid_methodAt(size_t offset)	{ return offset < depth ? frames[depth - offset - 1].info : 0; }
 int _libid_lineAt(size_t offset)			{ return offset < depth ? frames[depth - offset - 1].line : -1; }

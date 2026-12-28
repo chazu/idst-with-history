@@ -173,3 +173,15 @@ int		     _libid_lineAt  (size_t offset);		/* -1 if there is none */
 
 void		     _libid_infos(struct __methodinfo *first);
 struct __methodinfo *_libid_infoList(void);			/* the first method, or 0 */
+
+/* Hooks for a debugger or a profiler.  Any of them may be 0, and a hook may
+ * call this function to change them.  Each hook runs while its frame is the
+ * newest one, so _libid_methodAt(0) and _libid_lineAt(0) describe it:
+ *
+ *   enter   after a method enters
+ *   line    after a method records a new line
+ *   leave   before a frame is removed, also if a non-local return abandoned it
+ *
+ * A hook that sends messages runs again for the methods that it calls. */
+
+void _libid_useDebugger(void (*enter)(size_t frame), void (*line)(size_t frame), void (*leave)(size_t frame));

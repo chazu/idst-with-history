@@ -476,6 +476,83 @@ static void testMethodList(const char *library)
   check(metaSeen == &mark, "a running method sees the meta value that was set through the list");
 }
 
+/* ---- a small debugger: breakpoints and single steps, recorded in a log ---- */
+
+static char events[1024];
+static int stepping;
+
+static void logEvent(const char *event)
+{
+  size_t length= strlen(events);
+  snprintf(events + length, sizeof(events) - length, "%s %s %d\n", event, _libid_methodAt(0)->name, _libid_lineAt(0));
+}
+
+static void stopAtMethod(size_t frame)	{ if (stepping || _libid_methodAt(0)->meta) logEvent("enter"); }
+static void stopAtLine  (size_t frame)	{ if (stepping) logEvent("line"); }
+static void logLeave    (size_t frame)	{ logEvent("leave"); }
+
+static void stopOnce(size_t frame)
+{
+  logEvent("once");
+  _libid_useDebugger(0, 0, 0);
+}
+
+static size_t entered[8];
+static int balance, balanced= 1;
+
+static void countEnter(size_t frame)	{ entered[balance++]= frame; }
+static void countLeave(size_t frame)	{ balanced= balanced && balance > 0 && entered[--balance] == frame; }
+
+static int logIs(const char *expected)
+{
+  int same= !strcmp(events, expected);
+  if (!same) printf("  log was:\n%s", events);
+  events[0]= '\0';
+  return same;
+}
+
+static void testDebugger(void)
+{
+  oop Tracer= _libid_import("Tracer");
+  struct __methodinfo *info= findInfo("Tracer", "inner:");
+  int mark= 0;
+
+  _libid_useDebugger(stopAtMethod, stopAtLine, 0);
+  _libid_send1(s("outer:"), Tracer, 0);
+  check(logIs(""), "no breakpoint: no stop");
+
+  info->meta= &mark;
+  _libid_send1(s("outer:"), Tracer, 0);
+  check(logIs("enter inner: 200\n" "enter inner: 200\n"), "a breakpoint stops at each call of its method only");
+  check(!strcmp(trace, "  tracer.st:201  Tracer inner:\n"
+		       "  tracer.st:12   Tracer outer:\n"), "lines are recorded while a breakpoint is set");
+  info->meta= 0;
+  _libid_send1(s("outer:"), Tracer, 0);
+  check(logIs(""), "a cleared breakpoint does not stop");
+
+  stepping= 1;
+  _libid_useDebugger(stopAtMethod, stopAtLine, logLeave);
+  _libid_send1(s("outer:"), Tracer, 0);
+  check(logIs("enter outer: 10\n" "line outer: 11\n"
+	      "enter inner: 200\n" "line inner: 201\n" "leave inner: 201\n"
+	      "line outer: 12\n"
+	      "enter inner: 200\n" "line inner: 201\n" "leave inner: 201\n"
+	      "leave outer: 12\n"), "single steps show each method and line in order");
+  stepping= 0;
+
+  _libid_useDebugger(stopOnce, 0, 0);
+  _libid_send1(s("outer:"), Tracer, 0);
+  check(logIs("once outer: 10\n"), "a hook can remove the hooks");
+
+  _libid_useDebugger(countEnter, 0, countLeave);
+  _libid_send0(s("catchAndLeave"), Tracer);
+  check(balanced && !balance, "leave runs for a frame that a non-local return abandoned");
+  _libid_useDebugger(0, 0, logLeave);
+  _libid_send0(s("catchAndLeave"), Tracer);
+  check(logIs("leave return: 7\n" "leave catch 30\n"), "abandoned frames leave newest first");
+  _libid_useDebugger(0, 0, 0);
+}
+
 /* ---- misuse ---- */
 
 static void tooFew(void)	{ _libid_send1(s("take2"), Foo, n(1)); }
@@ -518,6 +595,7 @@ int main(int argc, char *argv[])
   testNonLocalReturn();
   testBacktrace();
   testMethodList(argc > 1 ? argv[1] : "testlib");
+  testDebugger();
   testMisuse();
   printf("%d passed, %d failed\n", passed, failed);
   return !!failed;
