@@ -1,0 +1,11 @@
+[tools]
+python = "3.14"
+uv = "0.9.18"
+
+[tasks.verify]
+description = "Compare the output with the C files in object/boot/src"
+run = "uv run python -m idcpy.verify"
+
+[tasks.test]
+description = "Run all tests"
+run = "uv run pytest"

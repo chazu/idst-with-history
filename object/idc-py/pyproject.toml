@@ -1,0 +1,16 @@
+[project]
+name = "idcpy"
+version = "0.1.0"
+description = "A Python version of idc1, the Id compiler that generated the idst bootstrap"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+idc1 = "idcpy.cli:main"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["uv_build>=0.9.18,<0.15"]
+build-backend = "uv_build"
