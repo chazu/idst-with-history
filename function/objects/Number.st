@@ -292,7 +292,6 @@ SmallInteger copy	[ ]
 
 Float        asFloat	[ ]
 SmallInteger asFloat	[ ^Float new setIntegerValue_: self _integerValue ]
-Integer      asFloat	[ ^self < 0 ifTrue: [self negated asFloat negated] ifFalse: [self asFloatScaled: 1.0] ]
 
 Float	hash
 {
@@ -309,13 +308,6 @@ Float	hash
       }
     _return (oop)(hash << 1 | 1);
 }
-
-Integer asFloatScaled: scale
-[
-    ^self = 0
-	ifTrue:  [0.0]
-	ifFalse: [(self >> 1 asFloatScaled: scale * 2.0) + (scale * (self isEven ifTrue: [0.0] ifFalse: [1.0]))]
-]
 
 Float        asInteger	[ ^self truncated ]
 SmallInteger asInteger	[ ]
@@ -654,6 +646,32 @@ LargeInteger _integerValue
 	: (oop) val;
 }
 
+"The nearest Float.  The 62 high bits go into an integer.  If any of the other bits is 1 then the
+ low bit of the integer is set to 1, and the conversion to double rounds correctly."
+
+LargeInteger asFloat
+[
+    | result |
+    result := Float new.
+    {
+	mp_int *mp= (mp_int *)v_self;
+	unsigned long long high= 0;
+	int exponent= 0, rest= 0, i= mp->used, j;
+	double d;
+	while (i--)
+	  for (j= DIGIT_BIT - 1;  j >= 0;  --j)
+	    {
+	      int bit= mp->dp[i] >> j & 1;
+	      if (high >> 61) { ++exponent;  rest |= bit; }
+	      else	      high= high << 1 | bit;
+	    }
+	d= ldexp((double)(high | (rest != 0)), exponent);
+	if (MP_NEG == mp->sign) d= -d;
+	memcpy(v_result, &d, sizeof(d));
+    }.
+    ^result
+]
+
 LargeInteger +  aNumber	[ ^aNumber isInteger ifTrue: [self mpAdd: aNumber asLargeInteger] ifFalse: [super +  aNumber] ]
 LargeInteger -  aNumber	[ ^aNumber isInteger ifTrue: [self mpSub: aNumber asLargeInteger] ifFalse: [super -  aNumber] ]
 LargeInteger *  aNumber	[ ^aNumber isInteger ifTrue: [self mpMul: aNumber asLargeInteger] ifFalse: [super *  aNumber] ]
@@ -668,9 +686,35 @@ LargeInteger /  aNumber
 LargeInteger // aNumber	[ ^aNumber isInteger ifTrue: [self mpDiv: aNumber asLargeInteger] ifFalse: [super // aNumber] ]
 LargeInteger \\ aNumber	[ ^aNumber isInteger ifTrue: [self mpMod: aNumber asLargeInteger] ifFalse: [super \\ aNumber] ]
 
-LargeInteger bitAnd: aNumber	[ ^aNumber isInteger ifTrue: [self mpAnd: aNumber asLargeInteger] ifFalse: [super bitAnd: aNumber] ]
-LargeInteger bitOr:  aNumber	[ ^aNumber isInteger ifTrue: [self mpOr:  aNumber asLargeInteger] ifFalse: [super bitOr:  aNumber] ]
-LargeInteger bitXor: aNumber	[ ^aNumber isInteger ifTrue: [self mpXor: aNumber asLargeInteger] ifFalse: [super bitXor: aNumber] ]
+"mpAnd:, mpOr: and mpXor: use the magnitudes only.  A negative operand N becomes -1 - N, which has the
+ opposite of each bit of N and is not negative."
+
+LargeInteger bitAnd: aNumber
+[
+    aNumber isInteger ifFalse: [^super bitAnd: aNumber].
+    self < 0
+	ifTrue:
+	   [^aNumber < 0
+		ifTrue:  [-1 - (-1 - self bitOr: -1 - aNumber)]
+		ifFalse: [aNumber - (aNumber bitAnd: -1 - self)]].
+    aNumber < 0 ifTrue: [^self - (self bitAnd: -1 - aNumber)].
+    ^self mpAnd: aNumber asLargeInteger
+]
+
+LargeInteger bitOr: aNumber
+[
+    aNumber isInteger ifFalse: [^super bitOr: aNumber].
+    (self < 0 or: [aNumber < 0]) ifTrue: [^ -1 - (-1 - self bitAnd: -1 - aNumber)].
+    ^self mpOr: aNumber asLargeInteger
+]
+
+LargeInteger bitXor: aNumber
+[
+    aNumber isInteger ifFalse: [^super bitXor: aNumber].
+    self    < 0 ifTrue: [^ -1 - (-1 - self bitXor: aNumber)].
+    aNumber < 0 ifTrue: [^ -1 - (self bitXor: -1 - aNumber)].
+    ^self mpXor: aNumber asLargeInteger
+]
 
 LargeInteger << anInteger
 [

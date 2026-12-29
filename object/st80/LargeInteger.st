@@ -445,12 +445,12 @@ Integer gcd: anInteger
 [
     "See Knuth, Vol 2, 4.5.2, Algorithm L"
     | higher u v k uHat vHat a b c d vPrime vPrimePrime q t |
-    higher := SmallInteger maxVal highBit.
+    higher := SmallInteger maxVal highBitOfMagnitude.
     u := self abs max: (v := anInteger abs).
     v := self abs min: v.
     [v isSmallInteger]
 	whileFalse: 
-	   [(uHat := u bitShift: (k := higher - u highBit)) isSmallInteger
+	   [(uHat := u bitShift: (k := higher - u highBitOfMagnitude)) isSmallInteger
 		ifFalse: 
 		   [k := k - 1.
 		    uHat := uHat bitShift: -1].
@@ -468,7 +468,7 @@ Integer gcd: anInteger
 		    vHat := uHat - (q * (uHat := vHat))].
 	    "Multiprecision step"
 	    b = 0
-		ifTrue:  [v := u rem: (u := v)]
+		ifTrue:  [v := u \\ (u := v)]
 		ifFalse:
 		    [t := u * a + (v * b).
 		     v := u * c + (v * d).

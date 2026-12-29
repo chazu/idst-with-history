@@ -19,6 +19,9 @@
 "
 
 { import: Integer }
+{ import: Float }
+
+{ include <math.h> }
 
 LargePositiveInteger : Integer ( bytes )
 
@@ -77,6 +80,32 @@ LargePositiveInteger _integerValue
 	while (i--) value= value << 8 | ((unsigned char *)v__bytes)[i];
 	return (oop)value;
     }.
+]
+
+"The nearest Float.  57 to 64 high bits go into an integer.  If any of the other bits is 1 then
+ the low bit of the integer is set to 1, and the conversion to double rounds correctly."
+
+LargePositiveInteger asFloat
+[
+    | _bytes size result |
+    size := bytes size.
+    _bytes := bytes _bytes.
+    result := Float new.
+    {
+	unsigned long long high= 0;
+	int exponent= 0, rest= 0;
+	long i= (long)v_size >> 1;
+	double d;
+	while (i--)
+	  {
+	    int byte= ((unsigned char *)v__bytes)[i];
+	    if (high >> 56) { exponent += 8;  rest |= byte; }
+	    else	    high= high << 8 | byte;
+	  }
+	d= ldexp((double)(high | (rest != 0)), exponent);
+	memcpy(v_result, &d, sizeof(d));
+    }.
+    ^result
 ]
 
 LargePositiveInteger at: index put: aByte

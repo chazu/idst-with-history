@@ -34,6 +34,8 @@ LargeNegativeInteger _integerValue
     { return (oop)-(unsigned long)v__value; }.
 ]
 
+LargeNegativeInteger asFloat	[ ^super asFloat negated ]
+
 LargeNegativeInteger normalize
 [
     "Check for leading zeroes and return shortened copy if so"

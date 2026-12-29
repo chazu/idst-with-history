@@ -591,6 +591,11 @@
   (assert (== 666 (long1 mem))))
 
 
+(assert ['3.75 = ['15 / '4]])
+(assert ['-0.5 = ['-1 / '2]])
+(assert ['10.0625 = ['161 / '16]])
+(assert (not ['0.25 = ['1 / '2]]))
+
 
 (printf "done\n")
 (printf "congratulations -- your code generator (%s) passes a bunch of simple tests\n\n" [[(import "CodeGenerator") versionString] _elements])
