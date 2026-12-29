@@ -31,8 +31,8 @@ Date initialize
 {
     struct timeval tv;
     gettimeofday(&tv, 0);
-    self->v__seconds= (oop)tv.tv_sec;
-    self->v__microseconds= (oop)tv.tv_usec;
+    self->v__seconds= (oop)(long)tv.tv_sec;
+    self->v__microseconds= (oop)(long)tv.tv_usec;
 }
 
 Date seconds		[ ^Integer value_: _seconds ]

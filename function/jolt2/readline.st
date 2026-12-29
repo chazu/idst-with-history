@@ -28,7 +28,7 @@ ConsoleFileStream refill
 	    atexit((void (*)(void))ConsoleFileStream___5fatexit);
 	}
 	buffer= readline((char *)self->v__prompt);
-	if (!buffer) { _return (oop)(live= 0); }
+	if (!buffer) { _return (oop)(long)(live= 0); }
 	if (*buffer) add_history(buffer);
 	v_length= (oop)((strlen(buffer) + 1) << 1 | 1);
 	v__buffer= (oop)buffer;

@@ -1014,7 +1014,7 @@ Label call
     | _result |
     CompilerOptions verboseExec ifTrue: [{ printf("call %p\n", self->v__address); }].
     { v__result= ((oop (*)(void))self->v__address)(); }.
-    CompilerOptions verboseExec ifTrue: [{ printf("=> %d\n", (int)v__result); }].
+    CompilerOptions verboseExec ifTrue: [{ printf("=> %ld\n", (long)v__result); }].
     ^_result
 ]
 
