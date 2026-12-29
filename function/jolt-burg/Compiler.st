@@ -23,6 +23,7 @@
 { import: CodeGenerator }
 { import: Instruction }
 { import: CompilerOptions }
+{ import: CodeMemory }
 
 { include "dlsym.h" }
 
@@ -36,7 +37,7 @@ Variable withName: nameSymbol
     name := nameSymbol
 ]
 
-Variable translateRvalue: compiler	[ ^INDIRI4 new lhs: (self translateLvalue: compiler) ]
+Variable translateRvalue: compiler	[ ^compiler load: (self translateLvalue: compiler) ]
 
 
 GlobalVariable : Variable ( _storage )
@@ -156,7 +157,7 @@ LocalEnvironment defineParameter: name	[ ^self at: name put: (ParameterVariable 
 TheGlobalEnvironment := [ GlobalEnvironment new ]
 
 Symbol _dlsym		[ ^self _dlsym_: self _stringValue ]
-Symbol _dlsym_: _string	{ _return (oop)_libid->dlsym(RTLD_DEFAULT, (char *)v__string); }
+Symbol _dlsym_: _string	{ _return (oop)jolt_dlsym(RTLD_DEFAULT, (char *)v__string); }
 
 [
     | _value |
@@ -164,7 +165,8 @@ Symbol _dlsym_: _string	{ _return (oop)_libid->dlsym(RTLD_DEFAULT, (char *)v__st
     { v__value= (oop)RTLD_LAZY;    }.  TheGlobalEnvironment defineVariable: #_RTLD_LAZY    value_: _value.
     { v__value= (oop)RTLD_NOW;     }.  TheGlobalEnvironment defineVariable: #_RTLD_NOW     value_: _value.
     { v__value= (oop)RTLD_GLOBAL;  }.  TheGlobalEnvironment defineVariable: #_RTLD_GLOBAL  value_: _value.
-    TheGlobalEnvironment defineVariable: #_dlsym value_: #dlsym _dlsym.
+    { v__value= (oop)jolt_dlsym;   }.  TheGlobalEnvironment defineVariable: #_dlsym        value_: _value.
+    { v__value= (oop)sizeof(oop);  }.  TheGlobalEnvironment defineVariable: #_WORD_SIZE    value_: _value.
 ]
 
 "----------------------------------------------------------------"
@@ -275,6 +277,8 @@ Float	     translate: aCompiler	[ ^aCompiler translateFloat:      self ]
 String	     translate: aCompiler	[ ^aCompiler translateString:     self ]
 Symbol	     translate: aCompiler	[ ^aCompiler translateSymbol:     self ]
 
+CompilerLiterals := [ OrderedCollection new ]
+
 Compiler translateInteger: anInteger
 [
     ^CNSTI4 new arg: anInteger _integerValue
@@ -282,6 +286,7 @@ Compiler translateInteger: anInteger
 
 Compiler translateFloat: aFloat
 [
+    CompilerLiterals addLast: aFloat.	"the collector does not see the code"
     ^CNSTP4 new arg: aFloat
 ]
 
@@ -366,6 +371,12 @@ Compiler registerLambdaNamed: name
 ]
 
 "----------------------------------------------------------------"
+
+"A variable and long@ use a word.  int@ uses 4 bytes on all machines."
+
+Compiler wordSize	[ ^generatorType wordSize ]
+Compiler load: address	[ ^(self wordSize == 8 ifTrue: [INDIRI8] ifFalse: [INDIRI4]) new lhs: address ]
+Compiler store		[ ^ self wordSize == 8 ifTrue: [ASGNI8] ifFalse: [ASGNI4] ]
 
 Compiler xAdd: expr
 [
@@ -554,13 +565,12 @@ Compiler xInt: expr
 
 Compiler xLong: expr
 [
-    expr size == 2 ifTrue: [^INDIRI4 new
-				lhs: (expr second translate: self)].
-    expr size == 3 ifTrue: [^INDIRI4 new
-				lhs: (ADDI4 new
+    expr size == 2 ifTrue: [^self load: (expr second translate: self)].
+    expr size == 3 ifTrue: [^self load:
+				     (ADDI4 new
 					  lhs: (expr second translate: self);
 					  rhs: (MULI4 new
-						    lhs: (CNSTI4 new arg: 4 _integerValue);
+						    lhs: (CNSTI4 new arg: self wordSize _integerValue);
 						    rhs: (expr third translate: self)))].
     self errorArgumentCount: expr.
 ]
@@ -610,25 +620,23 @@ Compiler xSetInt: expr
 
 Compiler xSetLong: expr
 [
-    expr size == 3 ifTrue: [^ASGNI4 new
+    expr size == 3 ifTrue: [^self store new
 				lhs: (expr third  translate: self);
 				rhs: (expr second translate: self)].
-    expr size == 4 ifTrue: [^ASGNI4 new
+    expr size == 4 ifTrue: [^self store new
 				lhs: (expr fourth translate: self);
 				rhs: (ADDI4 new
 					  lhs: (expr second translate: self);
 					  rhs: (MULI4 new
-						    lhs: (CNSTI4 new arg: 4 _integerValue);
+						    lhs: (CNSTI4 new arg: self wordSize _integerValue);
 						    rhs: (expr third translate: self)))].
     self errorArgumentCount: expr.
 ]
 
-CompilerLiterals := [ OrderedCollection new ]
-
 Compiler xQuote: expr
 [
     | literal |
-    expr size == 2 ifFalse: [self errorAgumentCount: expr].
+    expr size == 2 ifFalse: [self errorArgumentCount: expr].
     literal := expr second.
     (literal isSmallInteger or: [literal isNil]) ifFalse: [CompilerLiterals addLast: literal].
     ^CNSTP4 new  arg: literal
@@ -677,7 +685,7 @@ Compiler defineVariable: name from: form
 	ifFalse: [CNSTI4 new arg: nil].
     (form size == 3 and: [form third isArray and: [form third first == #lambda]])
 	ifTrue: [self registerLambdaNamed: name].
-    ^ASGNI4 new lhs: value; rhs: (var translateLvalue: self).
+    ^self store new lhs: value; rhs: (var translateLvalue: self).
 ]
 
 Compiler defineAccessor: accessor from: expr	"(define (foo bar...) baz) -> (set-foo bar... baz)"
@@ -704,7 +712,7 @@ Compiler setVariable: name from: expr
 [
     | var value |
     var := self lookupVariable: name ifAbsent: [self errorUndefined: name].
-    ^ASGNI4 new lhs: (expr translate: self); rhs: (var translateLvalue: self).
+    ^self store new lhs: (expr translate: self); rhs: (var translateLvalue: self).
 ]
 
 Compiler setAccessor: accessor from: expr	"(set (foo bar...) baz) -> (set-foo bar... baz)"
@@ -819,7 +827,7 @@ Compiler xLet: form
 	binding isSymbol ifTrue: [binding := Expression with: binding with: (CNSTI4 new arg: nil)].
 	(binding isExpression and: [binding size == 2 and: [(name := binding first) isSymbol]]) ifFalse: [self errorSyntax: form].
 	var := self defineVariable: name.
-	block add: (ASGNI4 new
+	block add: (self store new
 			lhs: (binding second translate: self);
 			rhs: (var translateLvalue: self)) dropped].
     form from: 2 to: form size - 2 do: [:expr | block add: (expr translate: self) dropped].
@@ -1013,5 +1021,5 @@ Label call
 Label free
 [
     CompilerOptions verboseExec ifTrue: [{ printf("free %p\n", self->v__address); }].
-    { free((void *)self->v__address); }.
+    CodeMemory free_: _address.
 ]

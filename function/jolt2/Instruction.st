@@ -191,7 +191,8 @@ Binary allocateRegisters: allocator
     "self assertType: #REG."
     lhs allocateRegisters: allocator.
     rhs allocateRegisters: allocator.
-    rhs releaseRegister.
+    (lhs isSpill and: [lhs output == rhs output]) ifTrue: [rhs := rhs movedIn: allocator codeGenerator].
+    rhs releaseSpill; releaseRegister.
     lhs releaseSpill.
     ^output := source == self ifTrue: [allocator perform: type with: self] ifFalse: [lhs output]
 ]
@@ -412,6 +413,7 @@ Instruction spillRegisterFor: insn in: gen
 ]
 
 Instruction clobbers: aRegister	[ ^clobbered and: [clobbered includes: aRegister] ]
+Spill	    clobbers: aRegister	[ ^lhs source clobbers: aRegister ]	"the source has the record"
 
 Instruction spilledRegisterFor: insn
 [
@@ -445,6 +447,21 @@ Spill	    emit:   gen	[ self subtypeResponsibility: 'emit:' ]
 
 Instruction reload: gen	[]
 Spill	    reload: gen	[ self subtypeResponsibility: 'reload:' ]
+
+"The reload of a spilled lhs needs the register that my value is in.  Spill my
+ value too, and reload it to a different register."
+
+Instruction movedIn: gen
+[
+    | consumer spill |
+    consumer := parent.
+    spill := self spilledIn: gen.	"changes my parent"
+    spill output: nil; parent: consumer.
+    spill output: (gen allocateRegister: spill).	"my register is still live, so this is a different one"
+    spill releaseRegister.
+    self releaseRegister.
+    ^spill
+]
 
 "----------------------------------------------------------------"
 
@@ -494,6 +511,7 @@ ANDI4   : Binary ()		ANDI4   name [ ^#andi4	 ]
 ASGNI1  : Binary ()		ASGNI1  name [ ^#asgni1	 ]
 ASGNI2  : Binary ()		ASGNI2  name [ ^#asgni2	 ]
 ASGNI4  : Binary ()		ASGNI4  name [ ^#asgni4	 ]
+ASGNI8  : Binary ()		ASGNI8  name [ ^#asgni8	 ]
 BRA	: Branch ()		BRA	name [ ^#bra	 ]
 BRI	: Sink ()		BRI	name [ ^#bri	 ]
 BRNZ	: ConditionalBranch ()	BRNZ	name [ ^#brnz	 ]
@@ -510,6 +528,7 @@ GTI4    : Binary ()		GTI4    name [ ^#gti4	 ]
 INDIRI1	: Unary ()		INDIRI1	name [ ^#indiri1 ]
 INDIRI2	: Unary ()		INDIRI2	name [ ^#indiri2 ]
 INDIRI4	: Unary ()		INDIRI4	name [ ^#indiri4 ]
+INDIRI8	: Unary ()		INDIRI8	name [ ^#indiri8 ]
 LEI4    : Binary ()		LEI4    name [ ^#lei4	 ]
 LTI4    : Binary ()		LTI4    name [ ^#lti4	 ]
 MODI4   : Binary ()		MODI4   name [ ^#modi4	 ]
@@ -592,11 +611,11 @@ Call   	  matchArguments: p in: g for: gen	[ ^self function matchPattern: p seco
 
 Instruction generate: gen	[                                         		    generator ifTrue: [generator value: self value: gen] ]
 Unary	    generate: gen	[ lhs generate: gen.                      		    generator ifTrue: [generator value: self value: gen] ]
-Binary	    generate: gen	[ lhs generate: gen.  rhs generate: gen.  lhs reload: gen.  generator ifTrue: [generator value: self value: gen] ]
+Binary	    generate: gen	[ lhs generate: gen.  rhs generate: gen.  lhs reload: gen.  rhs reload: gen.  generator ifTrue: [generator value: self value: gen] ]
 Block	    generate: gen	[ instructions do: [:i| i generate: gen].  		    generator ifTrue: [generator value: self value: gen] ]
 Call	    generate: gen	[ arguments    do: [:i| i generate: gen].  		    generator ifTrue: [generator value: self value: gen] ]
 
-Spill	    generate: gen	[ lhs generate: gen.  gen spilli4: self output to: self location ]
+Spill	    generate: gen	[ lhs generate: gen.  gen spilli4: lhs output  to: self location ]
 
 "----------------------------------------------------------------"
 

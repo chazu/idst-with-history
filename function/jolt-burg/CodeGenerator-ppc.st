@@ -24,6 +24,7 @@
 { import: Instruction }
 { import: CompilerOptions }
 { import: CodeGenerator }
+{ import: CodeMemory }
 
 SmallInteger lo16_: _i	{ short i= (long)v__i;  _return (oop)(((long)i) << 1 | 1); }
 SmallInteger hi16_: _i	{ unsigned long  i= (unsigned long)v__i;  _return (oop)(((i >> 16)                                   ) << 1 | 1); }
@@ -491,9 +492,9 @@ DynamicPowerPCCodeGenerator generate: tree
     tree generate: self.
     CompilerOptions verboseExec ifTrue: [{ printf("code size %d bytes\n", (int)asm_pc); }].
     { v__size= (oop)asm_pc; }.
-    { asm_pc= (insn *)malloc((long)asm_pc); }.
+    _entry := CodeMemory allocate_: _size.
+    { asm_pc= (insn *)v__entry; }.
     { asm_pass= 2; }.
-    { v__entry= (oop)asm_pc; }.
     self relocateLabels_: self _asmPC.
     tree generate: self.
     CompilerOptions verboseExec ifTrue: [{ printf("code start %p\n", (void *)v__entry); }].

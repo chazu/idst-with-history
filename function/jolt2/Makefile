@@ -17,7 +17,7 @@ endif
 
 FILES		= Expression.o CompilerOptions.o Compiler.o Instruction.o ReductionGrammar.o \
 		  Parser.o ParsingExpression.o ParsingExpression-bootstrap.o ParsingExpression-printing.o Grammar.o ColaGrammar.o \
-		  Resource.o CodeGenerator.o CodeGenerator-local.o Options.o
+		  Resource.o CodeGenerator.o CodeGenerator-local.o CodeMemory.o Options.o
 
 ifeq ($(OS),win32)
 LDLIBS		= jolt.a # -lopcodes -lintl

@@ -138,13 +138,25 @@
 
 (assert	(== 0x00000100 (<< 0x00000001 8)))
 (assert	(== 0x00000001 (>> 0x00000100 8)))
-(assert	(== 0x78000000 (<< 0x12345678 24)))
 (assert	(== 0x00000012 (>> 0x12345678 24)))
 
 (assert	(== 0x40000000 (<< 0x00000001 30)))
 (assert	(== 0x80000000 (<< 0x00000001 31)))
-(assert	(== 0xfffffffe (>> 0x80000000 30)))
-(assert	(== 0xffffffff (>> 0x80000000 31)))
+
+(if (== _WORD_SIZE 4)
+    (let ()
+      (assert	(== 0x78000000 (<< 0x12345678 24)))
+      (assert	(== 0xfffffffe (>> 0x80000000 30)))
+      (assert	(== 0xffffffff (>> 0x80000000 31))))
+    (let ()
+      (assert	(== 0xdef0000000000000 (<< 0x123456789abcdef0 48)))
+      (assert	(== 0x0000000000001234 (>> 0x123456789abcdef0 48)))
+      (assert	(== 0x8000000000000000 (<< 0x0000000000000001 63)))
+      (assert	(== 0xfffffffffffffffe (>> 0x8000000000000000 62)))
+      (assert	(== 0xffffffffffffffff (>> 0x8000000000000000 63)))
+      (assert	(== -1 0xffffffffffffffff))
+      (assert	(<  0x8000000000000000 0))
+      (assert	(>  0x0000000080000000 0))))
 
 (define a   0b1101001000100001000001)
 (define b   0b1000001000010001001011)
@@ -161,14 +173,39 @@
 (assert	(== 0x12345678 a))
 (assert	(== 0x87654321 b))
 
-(assert	(== 0x00123456 (>> a  8)))	(assert	(== 0xff876543 (>> b  8)))
-(assert	(== 0x00001234 (>> a 16)))	(assert	(== 0xffff8765 (>> b 16)))
-(assert	(== 0x00000012 (>> a 24)))	(assert	(== 0xffffff87 (>> b 24)))
-(assert	(== 0x00000000 (>> a 31)))	(assert	(== 0xffffffff (>> b 31)))
-(assert	(== 0x34567800 (<< a  8)))	(assert	(== 0x65432100 (<< b  8)))
-(assert	(== 0x56780000 (<< a 16)))	(assert	(== 0x43210000 (<< b 16)))
-(assert	(== 0x78000000 (<< a 24)))	(assert	(== 0x21000000 (<< b 24)))
-(assert	(== 0x00000000 (<< a 31)))	(assert	(== 0x80000000 (<< b 31)))
+(if (== _WORD_SIZE 4)
+    (let ()
+      (assert	(== 0x00123456 (>> a  8)))
+      (assert	(== 0xff876543 (>> b  8)))
+      (assert	(== 0x00001234 (>> a 16)))
+      (assert	(== 0xffff8765 (>> b 16)))
+      (assert	(== 0x00000012 (>> a 24)))
+      (assert	(== 0xffffff87 (>> b 24)))
+      (assert	(== 0x00000000 (>> a 31)))
+      (assert	(== 0xffffffff (>> b 31)))
+      (assert	(== 0x34567800 (<< a  8)))
+      (assert	(== 0x65432100 (<< b  8)))
+      (assert	(== 0x56780000 (<< a 16)))
+      (assert	(== 0x43210000 (<< b 16)))
+      (assert	(== 0x78000000 (<< a 24)))
+      (assert	(== 0x21000000 (<< b 24)))
+      (assert	(== 0x00000000 (<< a 31)))
+      (assert	(== 0x80000000 (<< b 31))))
+    (let ()
+      (set a 0x123456789abcdef0)
+      (set b 0x876543210fedcba9)
+      (assert	(== 0x99999999aaaaaa99 (+ a b)))
+      (assert	(== 0x0000000012345678 (>> a 32)))
+      (assert	(== 0xffffffff87654321 (>> b 32)))
+      (assert	(== 0x0000000000000000 (>> a 63)))
+      (assert	(== 0xffffffffffffffff (>> b 63)))
+      (assert	(== 0x9abcdef000000000 (<< a 32)))
+      (assert	(== 0x0fedcba900000000 (<< b 32)))
+      (assert	(== 0x0000000000000000 (<< a 63)))
+      (assert	(== 0x8000000000000000 (<< b 63)))
+      (assert	(== 0x123456789abcdef0 (* 16 0x0123456789abcdef)))
+      (assert	(== 0x0123456789abcdef (/ a 16)))
+      (assert	(== 0x000000000000def0 (% a 0x10000)))))
 
 (printf "local scope...\n")
 
@@ -290,20 +327,20 @@
 
 (define malloc (dlsym "malloc"))
 (define x (malloc 4))
-(set x (malloc 16))
+(set x (malloc (* 4 _WORD_SIZE)))
 
 (set (long@ x  ) 1)	(assert	(== 1 (long@ x)))		(assert	(== 1 (long@ x 0)))
-(set (long@ x 1) 2)	(assert	(== 2 (long@ x 1)))	(assert	(== 2 (long@ (+ x  4))))
-(set (long@ x 2) 3)	(assert	(== 3 (long@ x 2)))	(assert	(== 3 (long@ (+ x  8))))
-(set (long@ x 3) 4)	(assert	(== 4 (long@ x 3)))	(assert	(== 4 (long@ (+ x 12))))
+(set (long@ x 1) 2)	(assert	(== 2 (long@ x 1)))	(assert	(== 2 (long@ (+ x _WORD_SIZE))))
+(set (long@ x 2) 3)	(assert	(== 3 (long@ x 2)))	(assert	(== 3 (long@ (+ x (* 2 _WORD_SIZE)))))
+(set (long@ x 3) 4)	(assert	(== 4 (long@ x 3)))	(assert	(== 4 (long@ (+ x (* 3 _WORD_SIZE)))))
 
 (if (char@ x)
     (let ()
       (printf "(your machine is LITTLE endian)\n")
       (assert (== 1 (char@ (+ x  0))))	(assert (== 0 (char@ (+ x  3))))
-      (assert (== 2 (char@ (+ x  4))))	(assert (== 0 (char@ (+ x  7))))
-      (assert (== 3 (char@ (+ x  8))))	(assert (== 0 (char@ (+ x 11))))
-      (assert (== 4 (char@ (+ x 12))))	(assert (== 0 (char@ (+ x 15))))
+      (assert (== 2 (char@ (+ x _WORD_SIZE))))	(assert (== 0 (char@ (+ x _WORD_SIZE 3))))
+      (assert (== 3 (char@ (+ x (* 2 _WORD_SIZE)))))	(assert (== 0 (char@ (+ x (* 2 _WORD_SIZE) 3))))
+      (assert (== 4 (char@ (+ x (* 3 _WORD_SIZE)))))	(assert (== 0 (char@ (+ x (* 3 _WORD_SIZE) 3))))
       (set (long@ x) 0x12345678)
       (assert (== 0x12 (char@ x 3)))
       (assert (== 0x34 (char@ x 2)))
@@ -328,6 +365,13 @@
       (assert (== 0x5678 (short@ x 1)))
       (set (short@ x 1) 0xabcd)
       (assert (== 0x1234abcd (long@ x)))))
+
+; int@ has 4 bytes on all machines, and extends the sign
+
+(set (int@ x 0) -2)	(assert (== -2 (int@ x)))
+(set (int@ x 1)  7)	(assert (==  7 (int@ (+ x 4))))	(assert (== -2 (int@ x 0)))
+(set (char@ x)  -3)	(assert (== -3 (char@ x)))
+(set (short@ x) -4)	(assert (== -4 (short@ x)))
 
 (printf "local variable overload...\n")
 
@@ -370,6 +414,10 @@
 (define buf (malloc 32))
 (assert (== 11 (sprintf buf "%d %d %d\n" 1 (if 0 22 333) 4444)))
 (assert (== 10 (sprintf buf "%d %d %d\n" 1 (if 1 22 333) 4444)))
+
+; variable arguments in registers and on the stack
+(assert (== 12 (sprintf buf "%d%d%d%d%d%d%d%d%d%d%d" 1 2 3 4 5 6 7 8 9 0 42)))
+(assert (== 0 ((dlsym "strcmp") buf "123456789042")))
 
 ; aliased binary outputs
 (define x 0)
@@ -418,10 +466,18 @@
 (assert (== 4 (if 0 (+ a (+ a (+ a (+ a (+ a (+ a (+ b (+ b (+ a (+ a a))))))))))
 		 (if 0 3 4))))
 
+; reload of a spilled register that the other operand uses
+
+(define many (lambda (a b c d e f g h i j k l) (+ a (* 2 b))))
+
+(assert (== 2 (- (many 0 1 0 0 (many 0 0 0 0 0 0 0 0 0 0 0 0) 0 0 0 0 0 0 0)
+		 (- (many 0 0 0 0 0 (many 0 0 0 0 0 0 0 0 0 0 0 0) 0 0 0 0 0 0)
+		    (many 0 0 0 0 0 0 0 0 0 0 0 0)))))
+
 (define a 1)
 (define b 2)
 
-(define vec (malloc 8))
+(define vec (malloc (* 2 _WORD_SIZE)))
 (set (long@ vec 0) 3)
 (set (long@ vec 1) 4)
 
@@ -526,7 +582,7 @@
   (lambda (node compiler)
     `(long@ ,[node second] 1)))
 
-(let ((mem (malloc 8)))
+(let ((mem (malloc (* 2 _WORD_SIZE))))
   (set (long@ mem 1) 42)
   (assert (==  42 (long@ mem 1)))
   (assert (==  42 (long1 mem)))

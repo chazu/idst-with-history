@@ -222,12 +222,14 @@ WriteStream fullContents	[ ^collection copyFrom: 0 to: readLimit - 1 ]
 
 FileStream : ReadStream ( file )
 
+"New data goes after the unread data: peek: can refill before the stream is empty."
+
 FileStream refill
 [
     | n |
-    position == collection size ifTrue: [self grow].
-    (n := file read: collection at: position size: collection size - position) > 0 ifFalse: [^false].
-    readLimit := position + n.
+    readLimit == collection size ifTrue: [self grow].
+    (n := file read: collection at: readLimit size: collection size - readLimit) > 0 ifFalse: [^false].
+    readLimit := readLimit + n.
 ]
 
 FileStream on: aFile
@@ -296,12 +298,12 @@ ConsoleFileStream refill
 	else
 	    { _return (oop)(long)(live= 0); }
     }.
-    [collection size <= (position + length)] whileTrue: [self grow].
+    [collection size <= (readLimit + length)] whileTrue: [self grow].
     _bytes := collection _bytes.
-    _position := position _integerValue.
+    _position := readLimit _integerValue.
     {
 	strcpy((char *)v__bytes + (long)v__position, (char *)v__buffer);
     }.
-    collection at: position + length put: $\n.
-    readLimit := position + length + 1.
+    collection at: readLimit + length put: $\n.
+    readLimit := readLimit + length + 1.
 ]

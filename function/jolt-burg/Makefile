@@ -18,7 +18,7 @@ LDLIBS		= readline.o jolt.a -L/usr/local/lib -lreadline # -ltermcap # -lopcodes 
 endif
 
 FILES		= Expression.o Scanner.o CompilerOptions.o Compiler.o Instruction.o ReductionGrammar.o \
-		  Resource.o CodeGenerator.o CodeGenerator-local.o Options.o
+		  Resource.o CodeGenerator.o CodeGenerator-local.o CodeMemory.o Options.o
 
 all : main$(OBJEXT)
 

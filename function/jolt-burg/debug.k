@@ -28,7 +28,7 @@
 
 (define pc-map-size	0)
 (define pc-map-capacity 4192)
-(define pc-map		(malloc (* 4 pc-map-capacity)))
+(define pc-map		(malloc (* _WORD_SIZE pc-map-capacity)))
 
 (syntax pc-map-start	 (lambda (node) `(long@ ,[node second] 0)))
 (syntax pc-map-end	 (lambda (node) `(long@ ,[node second] 1)))
@@ -42,14 +42,14 @@
     (if (== pc-map-size pc-map-capacity)
 	(begin
 	  (set pc-map-capacity (* pc-map-capacity 2))
-	  (set pc-map (realloc pc-map (* 4 pc-map-capacity)))))
+	  (set pc-map (realloc pc-map (* _WORD_SIZE pc-map-capacity)))))
     (set (long@ pc-map pc-map-size) entry)
     (set pc-map-size (+ 1 pc-map-size))))
 
 (define pc-map-add
   (lambda (start end name)
     ;;(printf "pc-map-add %08x %08x %s\n" start end name)
-    (let ((entry (malloc 12)))
+    (let ((entry (malloc (* 3 _WORD_SIZE))))
       (set (pc-map-start entry) start)
       (set (pc-map-end   entry) end  )
       (set (pc-map-name  entry) name )
@@ -73,11 +73,12 @@
    ((== 0 (strcmp %sysarch "i386"))	(lambda (fp) (long@ fp 1)))
    ((== 0 (strcmp %sysarch "ppc"))	(lambda (fp) (long@ (get-caller-fp fp) 2)))
    ((== 0 (strcmp %sysarch "arm"))	(lambda (fp) (long@ (get-caller-fp fp) -2)))
+   ((== 0 (strcmp %sysarch "aarch64"))	(lambda (fp) (long@ fp 1)))
    (1					(error "architecture not supported"))))
 
 (define dladdr (dlsym "dladdr"))
 
-(define %dlinfo (malloc 32))
+(define %dlinfo (malloc (* 4 _WORD_SIZE)))
 (syntax dli-sname (lambda (node) `(long@ ,[node second] 2)))
 
 (define get-function-name
@@ -105,7 +106,7 @@
       (while (and fp (< prev fp) (<= fp %top-level-fp))
 	(let ((ip (get-frame-ip fp))
 	      (fn (get-function-name ip)))
-	  (printf "; %08x %08x %s\n" fp ip fn))
+	  (printf "; %p %p %s\n" fp ip fn))
 	(set prev fp)
 	(set fp (get-caller-fp fp))))
     (printf "; ---- static backtrace:\n")
@@ -120,7 +121,7 @@
   (free symbols))
 
 (define sigtab
-  (let ((names (malloc (* 4 32))))
+  (let ((names (malloc (* _WORD_SIZE 32))))
     (for (i 0 1 31) (set (long@ names i) "unknown"))
     (set (long@ names  1) "hangup")
     (set (long@ names  2) "interrupt")

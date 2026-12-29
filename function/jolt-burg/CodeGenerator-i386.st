@@ -24,6 +24,7 @@
 { import: Instruction }
 { import: CompilerOptions }
 { import: CodeGenerator }
+{ import: CodeMemory }
 
 { include "asm-i386.h" }
 
@@ -468,9 +469,9 @@ DynamicIntel32CodeGenerator generate: tree
     tree generate: self.
     CompilerOptions verboseExec ifTrue: [{ printf("code size %d bytes\n", (int)asm_pc); }].
     { v__size= (oop)asm_pc; }.
-    { asm_pc= (insn *)malloc((long)asm_pc); }.
+    _entry := CodeMemory allocate_: _size.
+    { asm_pc= (insn *)v__entry; }.
     { asm_pass= 2; }.
-    { v__entry= (oop)asm_pc; }.
     self relocateLabels_: self _asmPC.
     tree generate: self.
     CompilerOptions verboseExec ifTrue: [{ printf("code start %p\n", (void *)v__entry); }].

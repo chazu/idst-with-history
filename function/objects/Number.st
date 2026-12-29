@@ -95,8 +95,8 @@ SmallInteger - aNumber
 SmallInteger * aNumber
 [
     { if ((long)v_aNumber & 1) {
-	int l= (int)(long)v_self >> 1, r= (int)(long)v_aNumber >> 1, s= l * r;
-        if (((s ^ (s << 1)) >= 0) && ((r == 0) || (s / r == l))) { _return (oop)(long)(s << 1 | 1); }
+	long long s= (long long)((long)v_self >> 1) * ((long)v_aNumber >> 1);
+        if ((s >= -(1LL << 30)) && (s < (1LL << 30))) { _return (oop)(long)(s * 2 + 1); }
     } }.
     ^super * aNumber
 ]
@@ -582,7 +582,7 @@ LargeInteger withValue: anInteger
     self := super new.
     {
 	long val= (long)v_anInteger >> 1;
-        mp_init_set_int((mp_int *)self, (unsigned long)abs(val));
+        mp_init_set_long((mp_int *)self, val < 0 ? -(unsigned long)val : (unsigned long)val);
 	if (val < 0) mp_neg((mp_int *)self, (mp_int *)self);
     }
 ]
@@ -591,8 +591,9 @@ LargeInteger value_: anInteger
 [
     self := super new.
     {
-        mp_init_set_int((mp_int *)self, (unsigned long)abs((long)v_anInteger));
-	if ((long)v_anInteger < 0) mp_neg((mp_int *)self, (mp_int *)self);
+	long val= (long)v_anInteger;
+        mp_init_set_long((mp_int *)self, val < 0 ? -(unsigned long)val : (unsigned long)val);
+	if (val < 0) mp_neg((mp_int *)self, (mp_int *)self);
     }
 ]
 
@@ -600,7 +601,7 @@ LargeInteger unsignedValue_: anInteger
 [
     self := super new.
     {
-        mp_init_set_int((mp_int *)self, (unsigned long)v_anInteger);
+        mp_init_set_long((mp_int *)self, (unsigned long)v_anInteger);
     }
 ]
 
@@ -643,7 +644,7 @@ LargeInteger copy
 
 LargeInteger _integerValue
 {
-    long val= (long)mp_get_int((mp_int *)self);
+    long val= (long)mp_get_long((mp_int *)self);
     _return (MP_LT == mp_cmp_d((mp_int *)self, 0))
 	? (oop)-val
 	: (oop) val;
@@ -768,7 +769,7 @@ LargeInteger normalize
     int nBits= mp_count_bits((mp_int *)self);
     if (nBits <= 30)
     {
-	long val= (long)mp_get_int((mp_int *)self);
+	long val= (long)mp_get_long((mp_int *)self);
 	_return (oop)(val << 1 | 1);
     }
     _return v_self;

@@ -26,6 +26,8 @@
 
 CodeGenerator : Object ( ccrs csrs spills temps params lastLive labels needsFrame parametersSize frameSize )
 
+CodeGenerator wordSize	[ ^4 ]	"bytes in a register, a pointer, and a variable"
+
 CodeGenerator withLabels: labelCollection
 [
     self := self new.
