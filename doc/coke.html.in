@@ -478,8 +478,8 @@ precisely <b>one</b> value for the node.
 <h3>Compiler back-end interfaces</h3>
 
 Several back-end interfaces are available and/or planned.  The Jolt
-prototype uses a VPU-like interface that generates code for PowerPC
-and Intel processors.  The VPU instance generating code for the
+prototype uses a VPU-like interface that generates code for Intel
+processors.  The VPU instance generating code for the
 compiler passed to a syntax function can be retrieved by sending
 the <tt>compiler</tt> argument the message <tt>vpu</tt>:
 

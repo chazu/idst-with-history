@@ -77,8 +77,6 @@
 (define get-frame-ip
   (cond
    ((== 0 (strcmp %sysarch "i386"))	(lambda (fp) (long@ fp 1)))
-   ((== 0 (strcmp %sysarch "ppc"))	(lambda (fp) (long@ (get-caller-fp fp) 2)))
-   ((== 0 (strcmp %sysarch "arm"))	(lambda (fp) (long@ (get-caller-fp fp) -2)))
    ((== 0 (strcmp %sysarch "aarch64"))	(lambda (fp) (long@ fp 1)))
    ((== 0 (strcmp %sysarch "x86_64"))	(lambda (fp) (long@ fp 1)))
    (1					(error "architecture not supported"))))

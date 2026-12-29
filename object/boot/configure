@@ -87,20 +87,6 @@ GCDIR=${GCDIR:-"gc-8.2.12"}
 # Make exports a variable with this name, for its own options.
 MFLAGS=""
 
-ppc () {
-    OFLAGS=${OFLAGS:-"-O"}
-    O3FLAGS=${O3FLAGS:-"-O3 -mcpu=7450"}
-    PGFLAGS=${PGFLAGS:-"-O3 -mcpu=7450"}
-    SYSARCH="ppc"
-}
-
-arm () {
-     OFLAGS=${OFLAGS:-"-O -mcpu=arm1136j-s -mfpu=vfp -mfloat-abi=softfp"}
-     O3FLAGS=${O3FLAGS:-"-O3 -mcpu=arm1136j-s -mfpu=vfp -mfloat-abi=softfp"}
-     PGFLAGS=${PGFLAGS:-"-O3"}
-     SYSARCH="arm"
-}
-
 ia64 () {
     OFLAGS=${OFLAGS:-"-O"}
     O3FLAGS=${O3FLAGS:-"-O"}
@@ -136,10 +122,6 @@ aarch64 () {
     O3FLAGS=${O3FLAGS:-"-O3 -fomit-frame-pointer -funroll-loops"}
     PGFLAGS=${PGFLAGS:-"-O3 -funroll-loops"}
     SYSARCH="aarch64"
-}
-
-arch_ppc () {
-    MFLAGS="-arch ppc"
 }
 
 arch_386 () {
@@ -242,10 +224,6 @@ linux () {
 }
 
 case $TARGET in
-    powerpc-*-darwin*)		ppc;	darwin;	arch_ppc	;;
-    powerpc-*-netbsd*)		ppc;	bsd;	pic		;;
-    powerpc-*-linux-gnu)	ppc;	linux			;;
-    arm*-*-linux-gnu)		arm;	linux			;;
     ia64-*-linux-gnu)		ia64;	linux			;;
     i[3456789]86-*-darwin*)	i386;	darwin;	arch_386	;;
     i[3456789]86-*-linux*)	i386;	linux;	pic		;;
