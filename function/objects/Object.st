@@ -55,7 +55,7 @@ Object shallowCopy
 
 Object yourself			[ "^self" ]
 
-Object identityHash		{ _return (oop)((long)self >> 3 | 1); }
+Object identityHash		{ _return (oop)(((long)self >> 3 & 0x7fffffffL) | 1); }	"always a SmallInteger"
 
 Object = other			[ ^self == other ]
 Object ~= other			[ ^(self = other) not ]

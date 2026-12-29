@@ -44,7 +44,7 @@
       (while (> sum 65535) (set sum (+ (& sum 65535) (>> sum 16))))
       sum)))
 
-(define tcp-services		(calloc 1024 4))
+(define tcp-services		(calloc 1024 _WORD_SIZE))
 (define tcp-register-service	(lambda (number service) (set (long@ tcp-services number) service)))
 
 (define tcp-service-at

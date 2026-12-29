@@ -21,7 +21,7 @@
 	  [accessors add: `[[proto _vtable] methodAt: ', slotName		put: ,(make-getter offset) with: 0]]
 	  [accessors add: `[[proto _vtable] methodAt: ',[slotName append: '":"]	put: ,(make-setter offset) with: 0]]
 	  (set slotIndex [slotIndex + '1])
-	  (set offset (+ 4 offset))))
+	  (set offset (+ _WORD_SIZE offset))))
       accessors)))
 
 (syntax define-type	; name base (slots...)
@@ -36,7 +36,7 @@
 	  (slotNames [form at: '3])
 	  (base      (import [baseName _stringValue]))
 	  (baseSize  [base _sizeof])
-	  (slotSize  (* 4 [[slotNames size] _integerValue]))
+	  (slotSize  (* _WORD_SIZE [[slotNames size] _integerValue]))
 	  (protoSize (+ baseSize slotSize)))
       `(define ,protoName
 	 (let ((proto [(import ,[baseName asString]) _delegated]))	; this is the new type

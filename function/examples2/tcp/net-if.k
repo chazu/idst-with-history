@@ -19,7 +19,7 @@
 (define ntohl identity)
 (define htonl identity)
 
-(and (== 1684234849 (long@ "abcd"))
+(and (== 1684234849 (int@ "abcd"))
      (define ntohl swap32)
      (define htonl swap32))
 

@@ -8,6 +8,9 @@ LIBS = NetworkPseudoInterface.o
 all : $(LIBS) $(PROGRAM)
 
 test : $(LIBS) $(PROGRAM) .FORCE
+	./$(PROGRAM) $(JOLT)/boot.k test.k
+
+run : $(LIBS) $(PROGRAM) .FORCE
 	./$(PROGRAM) $(JOLT)/boot.k tcp.k
 
 .SUFFIXES :
@@ -20,7 +23,7 @@ IDLIBS		= $(OBJECTS)/objects.a $(JOLT)/jolt.a $(JOLT)/readline.o -lreadline
 	$(IDC) $(IDFLAGS) $< $(LIBS) $(IDLIBS) -o $@
 
 main : $(JOLT)/main.st $(LIBS)
-	$(IDC) $(IDFLAGS) $< $(LIBS) $(IDLIBS) -o $@ -L/usr/X11R6/lib -lX11 -lXext
+	$(IDC) $(IDFLAGS) $< $(LIBS) $(IDLIBS) -o $@
 
 %.o : %.st
 	$(IDC) $(IDFLAGS) -c $< -o $@
