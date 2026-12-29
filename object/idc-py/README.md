@@ -2,7 +2,7 @@
 
 This is a Python version of `idc1`, the Id compiler that translates `.st` files to C. It has two outputs:
 
-- By default, it writes C that is correct on 64-bit machines. That C needs the runtime in `object/id`.
+- By default, it writes C that is correct on 64-bit machines. That C needs the runtime in `object/id`. The `idc1` in `object/idc` writes the same C.
 - With `--original bootstrap`, it writes the same C as the compiler that generated `object/boot/src`. That compiler binary is not in the repository. From the sources of commit `64c8ed2`, all 85 files are identical, byte for byte.
 
 ## Use
@@ -12,6 +12,7 @@ Install [mise](https://mise.jdx.dev). It supplies Python and uv.
 ```sh
 mise run build       # build the runtime, the libraries and idc1 in build/
 mise run test        # run all tests
+mise run selfhost    # compile idc1 with itself, and compare the C
 mise run verify      # compare --original bootstrap with object/boot/src
 ```
 
@@ -39,7 +40,7 @@ uv = "path:/opt/homebrew/opt/uv"
 
 The single-letter options are those of the original. `idc1 --help` lists them. These options are new, and the program does not record them in the output:
 
-- `--original bootstrap` generates the C of the 2008 bootstrap compiler. `--original current` generates the C of the compiler in `object/idc`.
+- `--original bootstrap` generates the C of the 2008 bootstrap compiler. `--original upstream` generates the C of the last `idc1` by Ian Piumarta (`object/idc` in the tag `v0.1.0`).
 - `--stamp TEXT` sets the time in the first line.
 - `--path-map OLD=NEW` changes the start of the source paths in the output.
 
@@ -59,7 +60,18 @@ A send supplies the array for `...` only if it has more arguments than its selec
 
 In a method, `_closure` is the closure that holds the method. `_closure data` is thus the value that `methodAt:put:with:` stored. The original gives the wrong object there. In a block, the compiler rejects `_closure`.
 
-The compiler in `object/idc` still generates the original C. That C works on arm64 with the runtime in `object/id`, except for methods with `...`.
+The original C also works on arm64 with the runtime in `object/id`, except for methods with `...`.
+
+## Self-compilation
+
+`mise run selfhost` does these steps:
+
+1. Python writes the C for `idc1` and its libraries. The C compiler builds `idc1` A from it.
+2. A compiles its own sources. The C compiler builds `idc1` B from the result.
+3. B compiles the same sources again.
+4. The C from A and from B must be the same as the C from Python, byte for byte after the first line. That line has the time.
+
+The order of the selectors in the C is different each time that `idc1` runs (see below). The comparison calculates that order, and then compares all bytes.
 
 ## Source files
 
@@ -69,18 +81,19 @@ The compiler in `object/idc` still generates the original C. That C works on arm
 | `parser.py` | `Parser.st` |
 | `nodes.py` | `*Node.st` |
 | `encoder.py` | `Encoder.st`, `Scope.st`, `*VariableNode.st` |
-| `generator.py` | `CCodeGenerator.st`, changed for 64-bit machines |
-| `original.py` | `CCodeGenerator.st`, the parts that are different |
+| `generator.py` | `CCodeGenerator.st` |
+| `original.py` | `CCodeGenerator.st` in the tag `v0.1.0`, the parts that are different |
 | `compiler.py` | `Compiler.st`, `CompilerOptions.st` |
 | `cli.py` | `idc1.st` |
 | `st80.py` | the parts of `st80` that affect the output |
 | `verify.py` | none: compares the output with the bootstrap |
 | `build.py` | none: builds programs, as the `idc` script does |
+| `selfhost.py` | none: compiles `idc1` with itself |
 
 ## Facts that the bootstrap files show
 
 - The order of the selector table is the order of a Smalltalk `Dictionary`. The hash of a string starts from the address of the `String` object, so the order depends on the process. The low bits of that value in the 2008 process were 38 (modulo 512). `BOOTSTRAP_SEED` holds it.
-- The time in the first line of each file is `\x04,$`. `strftimeZulu` returned a pointer to a stack buffer that was no longer valid.
+- The time in the first line of each file is `\x04,$`. `strftimeZulu` returned a pointer to a stack buffer that was no longer valid. The current sources do not have this bug.
 - The bootstrap compiler is older than the current sources. In commit `838b3e3` (2008-12-01), a slot in a block began to capture `self` as well as `stateful_self`. Only `--original bootstrap` has the older behavior.
 
 ## Differences from the original

@@ -17,6 +17,7 @@ from .compiler import Compiler, Options
 
 OBJECT = Path(__file__).resolve().parents[3]
 NOT_IN_LIBRARY = {"st80", "st80-imports", "test-st80", "idst", "idst-imports", "idc-imports", "idc1"}
+LIBRARIES = (("st80", "st80"), ("idc", "idst"))
 WARNINGS = ["-Wall", "-Wno-unused", "-Wno-deprecated-non-prototype"]
 IS_DARWIN = platform.system() == "Darwin"
 
@@ -48,12 +49,15 @@ class Builder:
             raise SystemExit(done.stderr)
         return done.stderr
 
+    def target(self, source, output_type):
+        return self.directory / f"{source.stem}{'.o' if output_type == 'object' else ''}.c"
+
     def generate(self, source, output_type):
         """Compile a .st file to a .c file, and answer the path."""
         source = Path(source).resolve()
         paths = [str(source.parent), str(self.objects / "st80"), str(self.objects / "idc")]
         code = Compiler(Options(search_paths=paths, output_type=output_type)).compile(str(source))
-        target = self.directory / f"{source.stem}{'.o' if output_type == 'object' else ''}.c"
+        target = self.target(source, output_type)
         target.write_text(code, "latin-1", newline="")
         return target
 
@@ -78,13 +82,24 @@ class Builder:
         flags = [] if IS_DARWIN else ["-rdynamic"]
         return self.run(*flags, code, self.directory / "libid.o", *extra, *self.libraries, "-o", target)
 
+    def members(self, directory):
+        """The sources that are linked into a library."""
+        sources = sorted((self.objects / directory).glob("*.st"))
+        return [path for path in sources if path.stem not in NOT_IN_LIBRARY]
+
+    def sources(self):
+        """Every source file of the system, with its output type."""
+        for directory, name in LIBRARIES:
+            yield self.objects / directory / f"{name}.st", "shared"
+            for path in self.members(directory):
+                yield path, "object"
+        yield self.objects / "idc/idc1.st", "program"
+
     def system(self):
         """Build everything, and answer the warnings of the C compiler."""
         warnings = self.run("-c", self.objects / "id/libid.c", "-o", self.directory / "libid.o")
-        for directory, name in (("st80", "st80"), ("idc", "idst")):
-            sources = sorted((self.objects / directory).glob("*.st"))
-            sources = [path for path in sources if path.stem not in NOT_IN_LIBRARY]
-            warnings += self.library(self.objects / directory / f"{name}.st", sources)
+        for directory, name in LIBRARIES:
+            warnings += self.library(self.objects / directory / f"{name}.st", self.members(directory))
         return warnings + self.program(self.objects / "idc/idc1.st")
 
 

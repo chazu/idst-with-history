@@ -84,7 +84,8 @@ class Compiler:
         """Answer the C program for a source file."""
         self.input(file_name)
         generator = OriginalGenerator if self.options.original else Generator
-        return generator(Encoder(self), self.options).generate(self.program, os.path.basename(file_name))
+        self.encoder = Encoder(self)
+        return generator(self.encoder, self.options).generate(self.program, os.path.basename(file_name))
 
     def warn(self, message, position):
         print(f"{position}: {message}", file=sys.stderr)

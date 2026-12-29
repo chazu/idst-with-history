@@ -1,7 +1,7 @@
 """CCodeGenerator.st: writes the C program.
 
-The original assumes 32-bit pointers.  This generator writes C that is correct
-for 32-bit and 64-bit machines.  original.py has the text of the original.
+The C code is correct for 32-bit and 64-bit machines.  original.py has the text
+of the original, which assumes 32-bit pointers.
 
 Every value in a send is an oop, and every method is called through a pointer
 of exactly its own type.  SmallInteger has 31 bits on all machines.

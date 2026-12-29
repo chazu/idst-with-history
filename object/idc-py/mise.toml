@@ -10,6 +10,10 @@ run = "uv run python -m idcpy.verify"
 description = "Build the runtime, the libraries and idc1 for this machine, in build/"
 run = "uv run python -m idcpy.build build"
 
+[tasks.selfhost]
+description = "Compile idc1 with itself two times, and compare the C code"
+run = "uv run python -m idcpy.selfhost build/selfhost"
+
 [tasks.test]
 description = "Run all tests"
 run = "uv run pytest"

@@ -78,6 +78,7 @@ SendNode encode: encoder
 [
     "ensure the literals contain my selector"
     encoder addSelector: selector at: position.
+    encoder noteArguments: 1 + arguments size.
     "ensure an supertype is available for super sends"
     (receiver notNil and: [receiver isSuper])
 	ifTrue: [self beSuperSend: (encoder superTypeAt: position)].

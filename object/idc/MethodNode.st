@@ -107,7 +107,7 @@ MethodNode genImplementation: gen
     temporaries do: [:var | var isFree ifFalse: [gen declareTemporary: var]].
     gen declareStack: scope stackSize.
     scope hasNLR ifTrue: [gen declareNonLocalReturn].
-    variadic ifTrue: [gen declareVariadic: arguments last].
+    variadic ifTrue: [gen declareVariadic: arguments].
     "definitions"
     temporaries do: [:var | var isFree ifFalse: [gen defineTemporary: var]].
     gen defineStack: scope stackSize.

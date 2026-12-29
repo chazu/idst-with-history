@@ -40,6 +40,7 @@ Encoder : Object (
     specialEncoders	"Dictionary mapping macro/arithmetic/special selectors to specific encoding methods"
     implementations	"Dictionary mapping type names onto Dictionary of selectors onto implementation counts"
     knownSelectors	"IdentitySet of known selectors"
+    maxArguments	"the largest number of arguments in any send, counting the receiver"
 )
 
 Encoder withGlobalContext: aGlobalContext knownSelectors: knownSelectorSet
@@ -56,6 +57,7 @@ Encoder withGlobalContext: aGlobalContext knownSelectors: knownSelectorSet
     methodType := nil.
     specialEncoders := Dictionary new.
     implementations := Dictionary new.
+    maxArguments := 0.
     globalContext inlineMacroSelectors   ifTrue: [specialEncoders addAll: SendNode macroEncoders].
     globalContext inlineSpecialSelectors ifTrue: [specialEncoders addAll: SendNode specialEncoders].
     globalContext inlineTaggedArithmetic ifTrue: [specialEncoders addAll: SendNode taggedEncoders].
@@ -76,6 +78,7 @@ Encoder withGlobalContext: aGlobalContext
     methodType := nil.
     specialEncoders := Dictionary new.
     implementations := Dictionary new.
+    maxArguments := 0.
     globalContext inlineMacroSelectors   ifTrue: [specialEncoders addAll: SendNode macroEncoders].
     globalContext inlineSpecialSelectors ifTrue: [specialEncoders addAll: SendNode specialEncoders].
     globalContext inlineTaggedArithmetic ifTrue: [specialEncoders addAll: SendNode taggedEncoders].
@@ -87,6 +90,9 @@ Encoder level		[ ^scope level ]
 Encoder noteNLR		[  scope noteNLR ]
 
 Encoder methodType	[ ^methodType ]
+
+Encoder maxArguments		[ ^maxArguments ]
+Encoder noteArguments: count	[  maxArguments := maxArguments max: count ]
 
 Encoder superTypeAt: position
 [

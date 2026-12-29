@@ -25,6 +25,7 @@ VariableNode : ParseNode (
     name	"String - my identifier"
     variable	"EncodedVariableNode - my physical location at runtime"
     level	"SmallInteger - lexical (nesting) depth at my point of definition"
+    ownClosure	"true if I am '_closure' in a method: the closure that holds the method, not the type"
 )
 
 VariableNode isVariableNode	[ ^true ]
@@ -50,6 +51,10 @@ VariableNode encode: encoder
     variable := encoder encode: name position: position.
     level := encoder level.	"the encoder asks the current scope"
     location := encoder push.
+    (name = '_closure' and: [variable isGlobal])
+	ifTrue:
+	   [level > 1 ifTrue: [encoder error: '''_closure'' is not available in a block' at: position].
+	    ownClosure := encoder methodType notNil].
 ]
 
 VariableNode encodeLvalue: encoder location: aLocation
@@ -62,6 +67,7 @@ VariableNode encodeLvalue: encoder location: aLocation
 
 VariableNode generate: gen
 [
+    ownClosure ifTrue: [^gen loadOwnClosure: location].
     variable isFree
 	ifTrue:  [variable generate: gen freeIn: level location: location]
 	ifFalse: [variable generate: gen location: location].

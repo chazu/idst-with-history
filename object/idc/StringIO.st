@@ -198,7 +198,7 @@ String strftimeNow
     | _format _buf |
     _format := self _cString.
     {
-      char buf[32];
+      static char buf[32];	/* used after the end of this block */
       time_t clock= time(0);
       strftime(buf, sizeof(buf), (const char *)v__format, localtime(&clock));
       v__buf= (oop)buf;
@@ -211,7 +211,7 @@ String strftimeZulu
     | _format _buf |
     _format := self _cString.
     {
-      char buf[32];
+      static char buf[32];	/* used after the end of this block */
       time_t clock= time(0);
       strftime(buf, sizeof(buf), (const char *)v__format, gmtime(&clock));
       v__buf= (oop)buf;

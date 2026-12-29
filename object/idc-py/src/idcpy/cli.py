@@ -16,9 +16,9 @@ def parse_arguments(arguments):
     )
     extensions.add_argument(
         "--original",
-        choices=["bootstrap", "current"],
+        choices=["bootstrap", "upstream"],
         help="generate the same C as the original idc1, for 32-bit machines: "
-        "the idc1 that generated object/boot/src, or the one in object/idc",
+        "the idc1 that generated object/boot/src, or the last one by Ian Piumarta",
     )
     parser = argparse.ArgumentParser(prog="idc1", description="Compile Id source to C.", parents=[extensions])
     parser.add_argument("file")
