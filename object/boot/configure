@@ -82,7 +82,10 @@ done
 
 TARGET="${TARGET:-`sh ./boot/config.guess`}"
 
-GCDIR=${GCDIR:-"gc-7.0"}
+GCDIR=${GCDIR:-"gc-8.2.12"}
+
+# Make exports a variable with this name, for its own options.
+MFLAGS=""
 
 ppc () {
     OFLAGS=${OFLAGS:-"-O"}
@@ -128,6 +131,13 @@ x86_64 () {
     SYSARCH="x86_64"
 }
 
+aarch64 () {
+    OFLAGS=${OFLAGS:-"-O"}
+    O3FLAGS=${O3FLAGS:-"-O3 -fomit-frame-pointer -funroll-loops"}
+    PGFLAGS=${PGFLAGS:-"-O3 -funroll-loops"}
+    SYSARCH="aarch64"
+}
+
 arch_ppc () {
     MFLAGS="-arch ppc"
 }
@@ -136,8 +146,22 @@ arch_386 () {
     MFLAGS="-arch i486"
 }
 
-gc7 () {
-    GCDIR="gc-7.0"
+arch_x86_64 () {
+    MFLAGS="-arch x86_64"
+}
+
+arch_arm64 () {
+    MFLAGS="-arch arm64"
+}
+
+# The generated C declares functions without parameters as "()".  C23 changed the meaning of that.
+gnu17 () {
+    MFLAGS="$MFLAGS -std=gnu17"
+}
+
+darwin64 () {
+    LDFLAGS_SO=${LDFLAGS_SO:-"-bundle -undefined dynamic_lookup"}
+    darwin
 }
 
 darwin () {
@@ -223,13 +247,15 @@ case $TARGET in
     powerpc-*-linux-gnu)	ppc;	linux			;;
     arm*-*-linux-gnu)		arm;	linux			;;
     ia64-*-linux-gnu)		ia64;	linux			;;
-    i[3456789]86-*-darwin9*)	i386;	darwin; arch_386; gc7	;;
     i[3456789]86-*-darwin*)	i386;	darwin;	arch_386	;;
     i[3456789]86-*-linux*)	i386;	linux;	pic		;;
     i[3456789]86-*-freebsd*)	i386;	bsd			;;
     *cygwin)			i386;	cygwin			;;
     *mingw32)			i386;	mingw32			;;
-    x86_64-*-linux*)		x86_64;	linux;	PIC		;;
+    x86_64-*-darwin*)		x86_64;	darwin64; arch_x86_64; gnu17	;;
+    aarch64-*-darwin*)		aarch64; darwin64; arch_arm64; gnu17	;;
+    x86_64-*-linux*)		x86_64;	linux;	PIC; gnu17	;;
+    aarch64-*-linux*)		aarch64; linux;	PIC; gnu17; LIBID_K_O=""	;;
     x86_32-*-linux*)		x86_32;	linux;	pic		;;
     *)
 	echo "Target '$TARGET' is not recognised."

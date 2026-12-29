@@ -228,7 +228,7 @@ ccflags="$ccflags -I${prefix}"
 
 if test -s .id.ldobjs; then
     while read file; do
-	ldobjs="$ldobjs `nm $file | fgrep __id__init__ | awk '{print \"-u\", $3}'`"
+	ldobjs="$ldobjs `nm $file | fgrep __id__init__ | awk '\$2 == \"T\" {print \"-u\", \$3}'`"
     done < .id.ldobjs
 fi
 

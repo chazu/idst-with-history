@@ -1,0 +1,35 @@
+# The output of configure and make
+/.config-stamp
+/stage[123]/
+/boot/Makefile
+/boot/idc
+/boot/idc1
+/boot/*.o
+/boot/*.so
+/boot/gc.a
+/boot/*.dSYM/
+/boot/include/gc
+/id/Makefile
+/st80/Makefile
+/idc/Makefile
+/idc/idc
+
+# The collector
+/gc-8.2.12/.deps/
+/gc-8.2.12/.libs/
+/gc-8.2.12/**/.deps/
+/gc-8.2.12/**/.dirstamp
+/gc-8.2.12/**/*.o
+/gc-8.2.12/**/*.lo
+/gc-8.2.12/*.la
+/gc-8.2.12/Makefile
+/gc-8.2.12/bdw-gc.pc
+/gc-8.2.12/config.log
+/gc-8.2.12/config.status
+/gc-8.2.12/include/config.h
+/gc-8.2.12/include/stamp-h1
+/gc-8.2.12/libatomic_ops/
+/gc-8.2.12/libtool
+
+# This directory belongs to the release
+!/gc-8.2.12/build/

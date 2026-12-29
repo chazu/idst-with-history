@@ -80,7 +80,7 @@ The order of the selectors in the C is different each time that `idc1` runs (see
 
 After you change a source file, run `mise run newboot`. The tests fail if a file in `object/boot` is not current. `python -m idcpy.newboot --check` lists such files. The tests also build `idc1` from `object/boot` only, and check that it compiles all 85 sources to the same C.
 
-`make` in `object` needs the garbage collector in `gc-7.0`. That collector is from 2008 and fails with current compilers. `idcpy.build` does not use it.
+`make` in `object` builds `idc1` from these files, and then builds it again with itself (`stage1`, `stage2`). It uses the garbage collector in `object/gc-8.2.12`. `idcpy.build` does not use that collector.
 
 ## Source files
 

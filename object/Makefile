@@ -84,10 +84,10 @@ test : all .FORCE
 	$(SHELL) -ec '( cd st80; $(MAKE) run )'
 
 test2 : stage2/idc .FORCE
-	-$(SHELL) -ec '( cd examples/hw; make clean; ../../stage2/idc -B../../stage2/ -I../../st80 -g -k hw.st; LD_LIBRARY_PATH=../../stage2 ./hw )'
+	-$(SHELL) -ec '( cd examples/hw; make clean; ../../stage2/idc -B../../stage2/ -I../../st80 -g -k hw.st; IDC_LIBDIR=../../stage2/ ./hw )'
 
 test3 : stage3/idc .FORCE
-	-$(SHELL) -ec '( cd examples/hw; make clean; ../../stage3/idc -B../../stage3/ -I../../st80 -g -k hw.st; LD_LIBRARY_PATH=../../stage3 ./hw )'
+	-$(SHELL) -ec '( cd examples/hw; make clean; ../../stage3/idc -B../../stage3/ -I../../st80 -g -k hw.st; IDC_LIBDIR=../../stage3/ ./hw )'
 
 
 rebuild : .FORCE

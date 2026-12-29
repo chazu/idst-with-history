@@ -146,7 +146,7 @@ gc.a : ../$(GCDIR)/.libs/libgc.a
 ifeq ($(SYSOS),win32)
 	-$(SHELL) -ec 'cd ../$(GCDIR)/; $(MAKE) -f Makefile.win32 ABI_FLAG="$(MFLAGS) -DLARGE_CONFIG"'
 else
-	-$(SHELL) -ec 'cd ../$(GCDIR)/; echo $$PATH; test -f Makefile || CFLAGS="$(MFLAGS)" ./configure --enable-large-config --disable-shared; $(MAKE)'
+	-$(SHELL) -ec 'cd ../$(GCDIR)/; echo $$PATH; test -f Makefile || CFLAGS="$(MFLAGS)" ./configure --enable-large-config --disable-shared --disable-docs --with-libatomic-ops=none; $(MAKE)'
 endif
 
 install : all .FORCE
@@ -167,7 +167,6 @@ clean : tidy
 
 distclean spotless : clean
 	-$(SHELL) -ec 'cd ../$(GCDIR)/; $(MAKE) distclean'
-	-$(SHELL) -ec 'cd ../$(GCDIR)/libatomic_ops; $(MAKE) distclean'
 	-rm -f Makefile
 
 .FORCE :
