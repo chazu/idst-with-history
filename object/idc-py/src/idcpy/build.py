@@ -28,6 +28,7 @@ class Builder:
         self.directory = Path(directory).resolve()
         self.objects = Path(objects)
         self.directory.mkdir(parents=True, exist_ok=True)
+        self.libid = self.objects / "id/libid.c"
         self.libraries = ["-lm"]
         self.cc = ["cc", "-std=gnu17", "-O2", "-fno-strict-aliasing", "-fPIC", *WARNINGS, *cflags]
         self.cc += [f"-I{self.objects}", f'-DPREFIX="{self.directory}/"', "-DNDEBUG"]
@@ -97,7 +98,7 @@ class Builder:
 
     def system(self):
         """Build everything, and answer the warnings of the C compiler."""
-        warnings = self.run("-c", self.objects / "id/libid.c", "-o", self.directory / "libid.o")
+        warnings = self.run("-c", self.libid, "-o", self.directory / "libid.o")
         for directory, name in LIBRARIES:
             warnings += self.library(self.objects / directory / f"{name}.st", self.members(directory))
         return warnings + self.program(self.objects / "idc/idc1.st")

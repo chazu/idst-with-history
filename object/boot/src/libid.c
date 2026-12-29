@@ -7,6 +7,7 @@
 #define GLOBAL_MCACHE	1024
 #define USE_GC		1
 #define DEBUG_ALL	0
+#define GC_EXTRA_BYTES	0
 
 #if defined(NO_GC)
 # undef	 USE_GC
@@ -14,7 +15,7 @@
 #endif
 
 #if DEBUG_ALL
-# define dprintf(fmt, args...)  fprintf(stdout, fmt, ##args)
+# define dprintf(fmt, args...)  fprintf(stderr, fmt, ##args)
 #else
 # define dprintf(fmt, args...)
 #endif
@@ -251,7 +252,7 @@ static oop _vtable___alloc_(oop _thunk, oop state, oop self, size_t size)
 static oop _vector__grow(oop _thunk, oop state, oop self)
 {
   oop newVector= 0;
-  int newSize= 0;
+  size_t newSize= 0;
   assert(isMemberOf(self, _vector));
   dprintf("_vector__grow(%p, %p, %p)\n", _thunk, self, state);
   newSize= self->vector.size * 2;
@@ -318,7 +319,10 @@ static oop _vtable__lookup_(oop _thunk, oop state, oop self, oop selector)
   dprintf("_vtable__lookup_(%p, %p, %p, %p<%s>)\n", _thunk, self, state, selector, selector->selector.elements);
   assoc= _vtable__findKeyOrNil_(0, self, self, selector);
   assert(isKindOf(self, _vtable));
-  if (assoc) return assoc;
+  if (assoc) {
+    dprintf("_vtable__lookup_ <%s> => %p { %p %p }\n", selector->selector.elements, assoc, assoc->assoc.key, assoc->assoc.value);
+    return assoc;
+  }
   if (self->vtable.delegate)
     {
       if (self == self->vtable.delegate) fatal("delegation loop\n");
@@ -356,6 +360,7 @@ static oop _vtable__methodAt_put_with_(oop _thunk, oop state, oop self, oop sele
 static oop _vtable__flush(oop _thunk, oop state, oop self)
 {
 #if GLOBAL_MCACHE
+  dprintf("_vtable__flush\n");
   memset(_libid_mcache, 0, sizeof(_libid_mcache));
 #endif
   return self;
@@ -686,7 +691,7 @@ struct __lookup _libid_bind2(oop selector, oop receiver)
 #  if GLOBAL_MCACHE
     probe= (((unsigned long)vtable << 2) ^ ((unsigned long)selector >> 3)) & (GLOBAL_MCACHE - 1);
     entry= _libid_mcache[probe];
-    if (entry->selector == selector && entry->vtable == vtable)
+    if (entry && entry->selector == selector && entry->vtable == vtable)
       return (struct __lookup){ (struct __closure *)entry->closure, fragment };
 #  endif
     assoc= recursionGuard++ ? _vtable__lookup_(0, vtable, vtable, selector) : _sendv(s_lookup_, 2, vtable, selector);
@@ -785,12 +790,20 @@ void _libid_flush(oop selector)
 {
 #if GLOBAL_MCACHE
   unsigned int probe;
+  dprintf("_libid_flush(%s)\n", selector->selector.elements);
   if (selector)
     {
       for (probe= 0;  probe < GLOBAL_MCACHE;  ++probe)
-	if (_libid_mcache[probe] && _libid_mcache[probe]->selector == selector)
-	  _libid_mcache[probe]->selector=
-	    _libid_mcache[probe]->vtable= 0;
+	if (_libid_mcache[probe] && _libid_mcache[probe]->selector == selector) {
+	  dprintf("_libid_flush(%s) ### { %p %p %p }\n",
+		  selector->selector.elements,
+		  _libid_mcache[probe]->vtable,
+		  _libid_mcache[probe]->selector,
+		  _libid_mcache[probe]->closure);
+	  _libid_mcache[probe]->closure= 0;
+	  _libid_mcache[probe]->selector= 0;
+	  _libid_mcache[probe]->vtable= 0;
+	}
     }
   else
     memset(_libid_mcache, 0, sizeof(_libid_mcache));
@@ -804,7 +817,11 @@ oop _libid_proto(oop base)
 
 oop _libid_proto2(oop base, size_t size)
 {
-  return _sendv(s__delegated_, 2, (base ? base : _object), size);
+  oop proto;
+  dprintf("_libid_proto2(%p %ld)\n", base, size);
+  proto= _sendv(s__delegated_, 2, (base ? base : _object), size);
+  dprintf("_libid_proto2(%p %ld) => %p\n", base, size, proto);
+  return proto;
 }
 
 int _libid_isExported(const char *key)
@@ -843,7 +860,7 @@ void _libid_method(oop type, oop selector, _imp_t method)
   oop vt= 0;
   dprintf("_libid_method(%p, %p<%s>, %p)\n", type, selector, selector->selector.elements, method);
   vt= _sendv(s__vtable, 1, type);
-  _sendv(s_methodAt_put_with_, 4, vt, selector, method, 0);
+  _sendv(s_methodAt_put_with_, 4, vt, selector, method, (oop)0);
 }
 
 oop _libid_alloc(oop type, size_t size)
@@ -857,7 +874,7 @@ oop *_libid_palloc(size_t size)
 {
   dprintf("LIBID_PALLOC %ld\n", (long)size);
 #if USE_GC
-  return GC_malloc(size);
+  return GC_malloc(size + GC_EXTRA_BYTES);
 #else
   return (oop *)calloc(1, size);
 #endif
@@ -867,7 +884,7 @@ void *_libid_balloc(size_t size)
 {
   dprintf("LIBID_BALLOC %4ld\n", (long)size);
 #if USE_GC
-  return GC_malloc_atomic(size);
+  return GC_malloc_atomic(size + GC_EXTRA_BYTES);
 #else
   return calloc(1, size);
 #endif
@@ -892,7 +909,7 @@ void *_libid_param(int index)
   switch (index)
     {
     case -1:	return (void *)(long)errno;
-    case  0:	return (void *)id_argc;
+    case  0:	return (void *)(long)id_argc;
     case  1:	return (void *)id_argv;
     case  2:	return (void *)id_envp;
 #  if USE_GC
@@ -902,9 +919,9 @@ void *_libid_param(int index)
     case  5:	return (void *)SYSARCH;
     case  6:	return (void *)SYSOS;
 #  if defined(WIN32)
-    case  7:	return (void *)'\\';
+    case  7:	return (void *)(long)'\\';
 #  else
-    case  7:	return (void *)'/';
+    case  7:	return (void *)(long)'/';
 #  endif
     }
   return 0;
@@ -946,17 +963,17 @@ void *_libid_enter(struct __methodinfo *info)
       if (positions)
 	{
 	  maxPosition *= 2;
-	  positions= (struct position *)realloc(positions, sizeof(struct position) * maxPosition);
+	  positions= (struct position *)realloc(positions, sizeof(struct position) * (size_t)maxPosition);
 	}
       else
 	{
 	  maxPosition= 128;
-	  positions= (struct position *)malloc(sizeof(struct position) * maxPosition);
+	  positions= (struct position *)malloc(sizeof(struct position) * (size_t)maxPosition);
 	}
     }
   p= positions + position;
   p->info= info;
-  p->line= info->sourceStart;
+  p->line= (int)info->sourceStart;
   return (void *)(long)position++;
 }
 
@@ -990,12 +1007,12 @@ char *_libid_backtrace(void)
   size *= 2;
   {
     int offset= 0;
-    result= _libid_balloc(size);
+    result= _libid_balloc((size_t)size);
     for (i= position;  i--;)
       {
 	char *base= strrchr(positions[i].info->file, '/');
 	if (base) positions[i].info->file= base + 1;
-	if (indent < (len= strlen(positions[i].info->file)))
+	if (indent < (len= (int)strlen(positions[i].info->file)))
 	  indent= len;
       }
     indent += 9;
@@ -1029,6 +1046,9 @@ struct __libid *_libid_init(int *argcp, char ***argvp, char ***envpp)
 
 #if USE_GC
   GC_INIT();
+#endif
+#if defined(EMBEDDED)
+  asm("fninit");
 #endif
 
   if (argcp)
@@ -1084,7 +1104,7 @@ struct __libid *_libid_init(int *argcp, char ***argvp, char ***envpp)
 
 # define method(type, sel, var)								\
   s_##var= _selector___intern_(0, _selector, _selector, sel);				\
-  _sendv(s_methodAt_put_with_, 4, type##_vtable, s_##var, (_imp_t)type##__##var, 0);
+  _sendv(s_methodAt_put_with_, 4, type##_vtable, s_##var, (_imp_t)type##__##var, (oop)0);
 
   method(_selector, "_intern:",   	  _intern_);
   method(_object,   "_delegate", 	  _delegate);

@@ -3,7 +3,7 @@ python = "3.14"
 uv = "0.9.18"
 
 [tasks.verify]
-description = "Compare the output with the C files in object/boot/src"
+description = "Compare the output with the C files of the 2008 bootstrap, from git"
 run = "uv run python -m idcpy.verify"
 
 [tasks.build]
@@ -13,6 +13,10 @@ run = "uv run python -m idcpy.build build"
 [tasks.selfhost]
 description = "Compile idc1 with itself two times, and compare the C code"
 run = "uv run python -m idcpy.selfhost build/selfhost"
+
+[tasks.newboot]
+description = "Write object/boot again from the current sources"
+run = "uv run python -m idcpy.newboot"
 
 [tasks.test]
 description = "Run all tests"

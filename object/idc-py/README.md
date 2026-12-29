@@ -3,7 +3,7 @@
 This is a Python version of `idc1`, the Id compiler that translates `.st` files to C. It has two outputs:
 
 - By default, it writes C that is correct on 64-bit machines. That C needs the runtime in `object/id`. The `idc1` in `object/idc` writes the same C.
-- With `--original bootstrap`, it writes the same C as the compiler that generated `object/boot/src`. That compiler binary is not in the repository. From the sources of commit `64c8ed2`, all 85 files are identical, byte for byte.
+- With `--original bootstrap`, it writes the same C as the compiler that generated the 2008 bootstrap (`object/boot/src` in commit `64c8ed2`). That compiler binary is not in the repository. All 85 files are identical, byte for byte.
 
 ## Use
 
@@ -13,7 +13,8 @@ Install [mise](https://mise.jdx.dev). It supplies Python and uv.
 mise run build       # build the runtime, the libraries and idc1 in build/
 mise run test        # run all tests
 mise run selfhost    # compile idc1 with itself, and compare the C
-mise run verify      # compare --original bootstrap with object/boot/src
+mise run verify      # compare --original bootstrap with the 2008 files, from git
+mise run newboot     # write object/boot again from the current sources
 ```
 
 To build and run a program:
@@ -73,6 +74,14 @@ The original C also works on arm64 with the runtime in `object/id`, except for m
 
 The order of the selectors in the C is different each time that `idc1` runs (see below). The comparison calculates that order, and then compares all bytes.
 
+## The bootstrap
+
+`object/boot` has the C files from which a machine without `idc1` builds `idc1`. This compiler generates them from the current `st80` and `idc`, and copies `libid.c` and `id.h` from `object/id`. The files do not contain absolute paths.
+
+After you change a source file, run `mise run newboot`. The tests fail if a file in `object/boot` is not current. `python -m idcpy.newboot --check` lists such files. The tests also build `idc1` from `object/boot` only, and check that it compiles all 85 sources to the same C.
+
+`make` in `object` needs the garbage collector in `gc-7.0`. That collector is from 2008 and fails with current compilers. `idcpy.build` does not use it.
+
 ## Source files
 
 | File | Original |
@@ -86,11 +95,12 @@ The order of the selectors in the C is different each time that `idc1` runs (see
 | `compiler.py` | `Compiler.st`, `CompilerOptions.st` |
 | `cli.py` | `idc1.st` |
 | `st80.py` | the parts of `st80` that affect the output |
-| `verify.py` | none: compares the output with the bootstrap |
+| `verify.py` | none: compares the output with the 2008 bootstrap |
 | `build.py` | none: builds programs, as the `idc` script does |
 | `selfhost.py` | none: compiles `idc1` with itself |
+| `newboot.py` | none: writes `object/boot`, as `make newboot` does |
 
-## Facts that the bootstrap files show
+## Facts that the 2008 bootstrap files show
 
 - The order of the selector table is the order of a Smalltalk `Dictionary`. The hash of a string starts from the address of the `String` object, so the order depends on the process. The low bits of that value in the 2008 process were 38 (modulo 512). `BOOTSTRAP_SEED` holds it.
 - The time in the first line of each file is `\x04,$`. `strftimeZulu` returned a pointer to a stack buffer that was no longer valid. The current sources do not have this bug.
