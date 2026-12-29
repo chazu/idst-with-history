@@ -94,8 +94,8 @@
 		    (XdbeAllocateBackBufferName dpy win 1)
 		    win))
 	  (gc   (XDefaultGC dpy))
-	  (xwa  (malloc 60)))
-      (set (int@ (+ xwa 40))	; event mask
+	  (xwa  (XSetWindowAttributes-new)))
+      (set (XSetWindowAttributes-event-mask xwa)	; event mask
 	   (| (<< 1  0)	; KeyPressMask
 	      (<< 1  1)	; KeyReleaseMask
 	      (<< 1  2)	; ButtonPressMask
@@ -126,19 +126,19 @@
       (XSetWindowBackground dpy win -1)
       (XMapWindow dpy win)
       (XSync dpy 0)
-      (let ((evt  (malloc 96))
-	    (info (malloc 8)))
-	(set (int@ info 0) win)
-	(set (int@ info 1) 1)	; XdbeBackground
+      (let ((evt  (XEvent-new))
+	    (info (XdbeSwapInfo-new)))
+	(set (XdbeSwapInfo-window info) win)
+	(set (XdbeSwapInfo-action info) 1)	; XdbeBackground
 	(while 1
 	  (if (XPending dpy)
 	      (begin
 		(XNextEvent dpy evt)
-		(let ((type (int@ evt)))
+		(let ((type (XEvent-type evt)))
 		  (if (== 2 type) (return 0))
-		  (if (== 4 type) (mouse-down (int@ evt 8) (int@ evt 9)))
-		  (if (== 5 type) (mouse-up   (int@ evt 8) (int@ evt 9)))
-		  (if (== 6 type) (mouse-move (int@ evt 8) (int@ evt 9)))
+		  (if (== 4 type) (mouse-down (XEvent-x evt) (XEvent-y evt)))
+		  (if (== 5 type) (mouse-up   (XEvent-x evt) (XEvent-y evt)))
+		  (if (== 6 type) (mouse-move (XEvent-x evt) (XEvent-y evt)))
 		  0))
 	      (begin
 		(if (== win buf) (XClearArea dpy win 0 0 600 400 0))

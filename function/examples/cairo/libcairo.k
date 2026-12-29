@@ -1,5 +1,5 @@
 (dlopen "libcairo")
-(define cairolib (dlopen "cairolib"))
-((_dlsym cairolib "__id__init__"))
+
+(send '_import: Object "cairolib" "__id__init__cairolib")
 
 (define libcairo	(import "libcairo"))

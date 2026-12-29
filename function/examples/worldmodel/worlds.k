@@ -1,4 +1,4 @@
-
+(send '_import: Object "WorldModel" "__id__init__WorldModel")
 
 (define WorkingMemory (import "WorkingMemory"))
 (define WorldModel (import "WorldModel"))

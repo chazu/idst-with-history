@@ -1,6 +1,5 @@
-IDC		= idc -k # -O
+IDC		= ../idc -k # -O
 OBJECTS		= ../../objects
-MPINT		= ../../objects/mpint
 JOLT		= ../../jolt-burg
 OBJ		= ../../../object/stage2
 IDFLAGS		= -g -I../../objects -I$(JOLT)
@@ -9,6 +8,7 @@ OBJEXT          =
 OBJEXT_O        = .o
 OBJEXT_SO       = .so
 
+MFLAGS   = $(shell $(IDC) -C MFLAGS)
 LDFLAGS  = $(shell $(IDC) -C LDFLAGS)
 LDLIBS   = $(shell $(IDC) -C LDLIBS)
 
@@ -32,36 +32,26 @@ test : jest$(OBJEXT) .FORCE
 %$(OBJEXT) : %.st
 	$(IDC) $(IDFLAGS) $< -o $@
 
-# This rule concatenates the contents of the Jolt boot files together into
-# one big C string and dumps it into boot.h. The first awk invocation is a
-# hack meant to exclude the last section of boot.k. This is necessary because
-# this section of boot.k calls "(load ...)" with the other boot files, which
-# isn't what we want for libjolt, since the other boot files are already
-# including in the C string. In addition, the last part of boot.k uses some
-# features from the other boot files, which won't work in our case here
-# because the other boot files are included after all of boot.k.
-#
-# The other parts of this rule are for stripping out blank lines, comment
-# lines, removing semicolons in string literals, removing all comments
-# (necessary because the final string will contain a single line, thus
-# the first comment would then "commentify" the rest of the code),
-# quoting special C string characters and packaging the result as a C
-# string in the variable "boot".
+# This rule puts the Jolt boot files into one large C string in boot.h.  It
+# leaves out the last part of boot.k (from the definition of "herald"), because
+# that part loads the other boot files, and they are already in the string.  It
+# also removes comments, because the string has only one line: a comment would
+# continue to the end of it.
 #
 boot.h : $(JOLT_BOOT_FILES)
-	cat $(JOLT_BOOT_FILES) | \
-		awk 'BEGIN {RS = "\(define herald.*contents\]\)\)\)\)"} {print $$0}' | \
+	( sed '/^(define herald/,$$d' $(JOLT)/boot.k; cat $(filter-out $(JOLT)/boot.k, $(JOLT_BOOT_FILES)) ) | \
 		grep -Ev '^(;|$$)' | \
 		sed -e 's/";/"/g' -e 's/;.*$$//' -e 's/\\/\\\\/g' -e 's/"/\\"/g' | \
-		awk '{print "\"", $$0, "\""}' | \
-		awk 'BEGIN {RS = "\7"} \
-			{print "static const char boot[] = \n", $$0, ";"}' \
+		awk 'BEGIN {print "static const char boot[] ="} {print "\"", $$0, "\""} END {print ";"}' \
 		> $@
 
 libjolt.o : boot.h
 
-libjolt.a : libjolt.o
-	ld -r libjolt.o $(OBJECTS)/*.o $(MPINT)/*.o $(JOLT_OBJ_FILES) $(OBJ)/gc.a \
+jolt.o : jolt.c jolt.h
+	gcc $(MFLAGS) -g -I$(OBJ)/include $(shell $(IDC) -C CFLAGS) -c jolt.c -o $@
+
+libjolt.a : libjolt.o jolt.o
+	ld -r libjolt.o jolt.o $(OBJECTS)/*.o $(JOLT_OBJ_FILES) $(OBJ)/gc.a \
 		$(OBJ)/libid.o -o $@.o
 	ar rsc $@.new $@.o
 	rm $@.o
@@ -73,11 +63,11 @@ install: libjolt.a
 	cp jolt.h /usr/include
 
 test-libjolt : libjolt.a .FORCE
-	gcc -o $@ $@.c $(LDFLAGS) libjolt.a $(LDLIBS)
+	gcc $(MFLAGS) -o $@ $@.c $(LDFLAGS) libjolt.a $(LDLIBS) -lm
 	./$@
 
 jest : jest.c libjolt.a jolt.h
-	gcc -o $@ $@.c  $(LDFLAGS) libjolt.a $(LDLIBS)
+	gcc $(MFLAGS) -o $@ $@.c  $(LDFLAGS) libjolt.a $(LDLIBS) -lm
 
 tidy : .FORCE
 	-rm -f *.o *.d *~ .gdb* *.stackdump *.o.c boot.h

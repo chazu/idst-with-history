@@ -7,7 +7,6 @@
 { include <netdb.h> }
 { include <sys/socket.h> }
 { include <sys/ioctl.h> }
-{ include <sys/sockio.h> }
 { include <net/if.h> }
 
 NetworkPseudoInterface : File ()
@@ -20,6 +19,7 @@ NetworkPseudoInterface tunnel: dev from: src to: dst
     _src := src _stringValue.
     _dst := dst _stringValue.
     {
+#    if defined(SIOCAIFADDR)
       struct addrinfo *src, *dst;
       int sock;
       sock= socket(AF_INET, SOCK_DGRAM, 0);
@@ -44,6 +44,10 @@ NetworkPseudoInterface tunnel: dev from: src to: dst
 	  freeaddrinfo(src);
 	}
       close(sock);
+#    else
+      fprintf(stderr, "NetworkPseudoInterface: no support for tunnels on this system\n");
+      exit(1);
+#    endif
     }.
 ]
 

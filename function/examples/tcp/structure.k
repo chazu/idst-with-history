@@ -57,7 +57,7 @@
 	      (stop   	[field fourth])
 	      (width	[stop - start])
 	      (mask	[['1 << width] - '1])
-	      (designator `(long@ oop ,[offset / '32]))
+	      (designator `(int@ oop ,[offset / '32]))
 	      (decoder	`(ntohl ,designator))
 	      (encoder	`(ntohl ,designator))
 	      (value	'value))

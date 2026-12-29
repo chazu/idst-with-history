@@ -1,3 +1,4 @@
+(send '_import: Object "MiniSat" "__id__init__MiniSat")
 
 (define OrderedCollection (import "OrderedCollection"))
 (define SatSolver (import "MiniSat"))

@@ -99,20 +99,17 @@ File _write_: _bytes size_: _size		{ _return (oop)(long)write((long)self->v__fd,
 
 File isInteractive			{ _return (oop)(long)isatty((long)self->v__fd); }
 
-"
 File waitForInput: msTimeout
 {
-    fd_set r, w, x;
+    fd_set r;
+    long ms= (long)v_msTimeout >> 1;
     int n= 0;
-    struct timeval tv= { ((long)v_msTimeout >> 1) / 1000000, ((long)v_msTimeout >> 1) % 1000000 };
+    struct timeval tv= { ms / 1000, (ms % 1000) * 1000 };
     FD_ZERO(&r);
-    FD_ZERO(&w);
-    FD_ZERO(&x);
-    FD_SET((long)self->v__fd, &r);
-    n= select((long)self->v__fd + 1, &r, &w, &x, &tv);
-    _return (oop)(n << 1 | 1);
+    FD_SET((int)(long)self->v__fd, &r);
+    n= select((int)(long)self->v__fd + 1, &r, 0, 0, &tv);
+    _return (oop)((long)n << 1 | 1);
 }
-"
 
 File open: pathString
 [

@@ -31,7 +31,7 @@
 (define XPolygon-new
   (lambda (s)
     (let ((m (malloc (+ 4 (* 4 s))))
-	  (p (malloc 12)))
+	  (p (malloc (* 3 _WORD_SIZE))))
       (set (XPolygon-points   p) m)
       (set (XPolygon-size     p) s)
       (set (XPolygon-capacity p) s)

@@ -49,8 +49,24 @@
 (define XdbeAllocateBackBufferName	(_dlsym libXext "XdbeAllocateBackBufferName"))
 (define XdbeSwapBuffers			(_dlsym libXext "XdbeSwapBuffers"))
 
-(define %gcv (malloc 92))
+;; Offsets in the structures of Xlib.  A long, a pointer, and an XID are words.  An int has 4 bytes.
 
-(define XGC-setForeground	(lambda (dpy gc pixel) (set (int@ %gcv 2) pixel) (XChangeGC dpy gc  4 %gcv)))
-(define XGC-setBackground	(lambda (dpy gc pixel) (set (int@ %gcv 3) pixel) (XChangeGC dpy gc  8 %gcv)))
-(define XGC-setLineWidth	(lambda (dpy gc width) (set (int@ %gcv 4) width) (XChangeGC dpy gc 16 %gcv)))
+(syntax XSetWindowAttributes-new	(lambda (node compiler) '(malloc (* 15 _WORD_SIZE))))
+(syntax XSetWindowAttributes-event-mask	(lambda (node compiler) `(long@ ,[node second] (if (== _WORD_SIZE 4) 10 9))))
+
+(syntax XEvent-new		(lambda (node compiler) '(malloc (* 24 _WORD_SIZE))))
+(syntax XEvent-type		(lambda (node compiler) `(int@ ,[node second])))
+(syntax XEvent-x		(lambda (node compiler) `(int@ (+ ,[node second] (* 8 _WORD_SIZE)))))	; key, button, and motion events
+(syntax XEvent-y		(lambda (node compiler) `(int@ (+ ,[node second] (* 8 _WORD_SIZE)) 1)))
+(syntax XEvent-state		(lambda (node compiler) `(int@ (+ ,[node second] (* 8 _WORD_SIZE)) 4)))
+(syntax XEvent-detail		(lambda (node compiler) `(int@ (+ ,[node second] (* 8 _WORD_SIZE)) 5)))	; keycode or button
+
+(syntax XdbeSwapInfo-new	(lambda (node compiler) '(malloc (* 2 _WORD_SIZE))))
+(syntax XdbeSwapInfo-window	(lambda (node compiler) `(long@ ,[node second])))
+(syntax XdbeSwapInfo-action	(lambda (node compiler) `(char@ ,[node second] _WORD_SIZE)))
+
+(define %gcv (malloc (* 23 _WORD_SIZE)))
+
+(define XGC-setForeground	(lambda (dpy gc pixel) (set (long@ %gcv 2) pixel) (XChangeGC dpy gc  4 %gcv)))
+(define XGC-setBackground	(lambda (dpy gc pixel) (set (long@ %gcv 3) pixel) (XChangeGC dpy gc  8 %gcv)))
+(define XGC-setLineWidth	(lambda (dpy gc width) (set (int@ (+ %gcv (* 4 _WORD_SIZE))) width) (XChangeGC dpy gc 16 %gcv)))

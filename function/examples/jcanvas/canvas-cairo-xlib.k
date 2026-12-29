@@ -1,6 +1,6 @@
 (dlopen "libcairo")
 
-[Object _import: "cairo"]
+(send '_import: Object "cairo" "__id__init__cairo")
 
 (define cairo (import "cairo"))
 (define Float (import "Float"))
@@ -18,7 +18,7 @@
 
 (define Canvas-newWithSwapAction
   (lambda (swapAction)
-    (let ((canv (malloc 32))
+    (let ((canv (malloc (* 8 _WORD_SIZE)))
 	  (dpy  (XOpenDisplay 0))
 	  (root (XDefaultRootWindow dpy))
 	  (vis  (XDefaultVisual dpy (XDefaultScreen dpy)))
@@ -31,8 +31,8 @@
 		    (XdbeAllocateBackBufferName dpy win swapAction)
 		    win))
 	  (gc   (XDefaultGC dpy))
-	  (xwa  (malloc 60)))
-      (set (int@ (+ xwa 40))	; event mask
+	  (xwa  (XSetWindowAttributes-new)))
+      (set (XSetWindowAttributes-event-mask xwa)	; event mask
 	   (| (<< 1  0)	; KeyPressMask
 	      (<< 1  1)	; KeyReleaseMask
 	      (<< 1  2)	; ButtonPressMask
@@ -93,22 +93,10 @@
 			    (set (Event-detail2 e) b)
 			    e)))
 
-(syntax XEvent-type		(lambda (node compiler) `(int@ ,[node second])))
+(define Event-fromXKeyEvent	(lambda (e) (Event-new (XEvent-x e) (XEvent-y e) (XEvent-state e) (XEvent-detail e))))
+(define Event-fromXButtonEvent	(lambda (e) (Event-new (XEvent-x e) (XEvent-y e) (XEvent-state e) (XEvent-detail e))))
 
-(syntax XKeyEvent-x		(lambda (node compiler) `(int@ ,[node second]  8)))
-(syntax XKeyEvent-y		(lambda (node compiler) `(int@ ,[node second]  9)))
-(syntax XKeyEvent-state		(lambda (node compiler) `(int@ ,[node second] 12)))
-(syntax XKeyEvent-keycode	(lambda (node compiler) `(int@ ,[node second] 13)))
-
-(syntax XButtonEvent-x		(lambda (node compiler) `(int@ ,[node second]  8)))
-(syntax XButtonEvent-y		(lambda (node compiler) `(int@ ,[node second]  9)))
-(syntax XButtonEvent-state	(lambda (node compiler) `(int@ ,[node second] 12)))
-(syntax XButtonEvent-button	(lambda (node compiler) `(int@ ,[node second] 13)))
-
-(define Event-fromXKeyEvent	(lambda (e) (Event-new (XKeyEvent-x    e) (XKeyEvent-y    e) (XKeyEvent-state    e) (XKeyEvent-keycode   e))))
-(define Event-fromXButtonEvent	(lambda (e) (Event-new (XButtonEvent-x e) (XButtonEvent-y e) (XButtonEvent-state e) (XButtonEvent-button e))))
-
-(define %Canvas-evt (malloc 96))
+(define %Canvas-evt (XEvent-new))
 
 (define Canvas-dispatchOneEvent
   (lambda (c evt)
@@ -240,9 +228,9 @@
 (define Canvas-repaint
   (lambda (c)
     (if (!= (Canvas-buf c) (Canvas-win c))
-	(let ((info (malloc 8)))
-	  (set (int@ info 0) (Canvas-win c))
-	  (set (int@ info 1) (Canvas-swapAction c))
+	(let ((info (XdbeSwapInfo-new)))
+	  (set (XdbeSwapInfo-window info) (Canvas-win c))
+	  (set (XdbeSwapInfo-action info) (Canvas-swapAction c))
 	  (XdbeSwapBuffers (Canvas-dpy c) info 1)))
     (XSync (Canvas-dpy c) 0)))
 

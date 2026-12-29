@@ -95,11 +95,11 @@
       (gen+ yy "(lambda (yy)")
       (yydebug (gen  yy "(printf \"  %s\\n\")" [self name]))
       (or safe (yySave yy 0))
-      (and [self variables] (gen yy "(yyDo yy yyPush %d 0)" (* 4 [[self variables] offset])))
+      (and [self variables] (gen yy "(yyDo yy yyPush %d 0)" [[self variables] offset]))
       ;;fprintf(output, "\n  yyprintf((stderr, \"%%s\\n\", \"%s\"));", node->rule.name);
       [[self expression] compile: yy with: ko]
       ;;fprintf(output, "\n  yyprintf((stderr, \"  ok   %%s @ %%s\\n\", \"%s\", yybuf+yypos));", node->rule.name);
-      (and [self variables] (gen yy "(yyDo yy yyPush -%d 0)" (* 4 [[self variables] offset])))
+      (and [self variables] (gen yy "(yyDo yy yyPush -%d 0)" [[self variables] offset]))
       (yydebug (gen yy "(printf \"+ %s\\n\")" [self name]))
       (gen yy "(return 1)")
       (or safe
@@ -107,7 +107,7 @@
 	    (yyLabel yy ko)
 	    (yyRestore yy 0)
 	    ;;fprintf(output, "\n  yyprintf((stderr, \"  fail %%s @ %%s\\n\", \"%s\", yybuf+yypos));", node->rule.name);
-	    (and [self variables] (gen yy "(yyDo yy yyPush -%d 0)" (* 4 [[self variables] offset])))
+	    (and [self variables] (gen yy "(yyDo yy yyPush -%d 0)" [[self variables] offset]))
 	    (yydebug (gen yy "(printf \"- %s\\n\")" [self name]))
 	    (gen yy "(return 0)")
 	    (yyEnd yy)))
@@ -263,7 +263,7 @@
 	      (set maxVars [[rule variables] offset]))
 	  (set rules (cdr rules yy))))
       (while (> maxVars 0)
-	(gen yy "(define yy_%d_lval (lambda () '(- (+ (yy-svals yy) (yy-svalpos yy)) %d)))"      maxVars (* maxVars 4))
+	(gen yy "(define yy_%d_lval (lambda () '(- (+ (yy-svals yy) (yy-svalpos yy)) (* %d _WORD_SIZE))))" maxVars maxVars)
 	(gen yy "(define yy_%d_rval (lambda () '(long@ (+ (yy-svals yy) (yy-svalpos yy)) -%d)))" maxVars    maxVars   )
 	(incr maxVars -1)))
     (let ((rules (yy-rules yy)))

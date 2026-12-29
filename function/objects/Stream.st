@@ -239,6 +239,8 @@ FileStream on: aFile
     readLimit := 0.
 ]
 
+FileStream prompt: aString	[]	"a file has no prompt, see ConsoleFileStream"
+
 FileStream contents
 [
     | ws |

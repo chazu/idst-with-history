@@ -314,7 +314,7 @@
 (syntax yy-thunk-func	(lambda (node)	`(long@ ,[node second]  )))
 (syntax yy-thunk-begin	(lambda (node)	`(long@ ,[node second] 1)))
 (syntax yy-thunk-end	(lambda (node)	`(long@ ,[node second] 2)))
-(syntax yy-thunk_sizeof	(lambda (node)	'12))
+(syntax yy-thunk_sizeof	(lambda (node)	'(* 3 _WORD_SIZE)))
 
 (syntax yy-buf		(lambda (node)	`(long@ ,[node second]   )))
 (syntax yy-buflen	(lambda (node)	`(long@ ,[node second]  1)))
@@ -345,7 +345,7 @@
 (syntax yy-svalpos	(lambda (node)	`(long@ ,[node second] 26)))
 (syntax yy-result	(lambda (node)	`(long@ ,[node second] 27)))
 (syntax yy-refill	(lambda (node)	`(long@ ,[node second] 28)))
-(syntax yy_sizeof	(lambda (node)	'116))
+(syntax yy_sizeof	(lambda (node)	'(* 29 _WORD_SIZE)))
 
 (define yy-alloc (lambda () (GC_malloc (yy_sizeof))))
 
@@ -391,7 +391,7 @@
       (set (yy-stream 	 yy) stream)
       (set (yy-thunkslen yy) (* 8 (yy-thunk_sizeof)))
       (set (yy-thunks    yy) (GC_malloc (yy-thunkslen yy)))
-      (set (yy-stacklen  yy) 32)
+      (set (yy-stacklen  yy) (* 8 _WORD_SIZE))
       (set (yy-stack     yy) (GC_malloc (yy-stacklen yy)))
       (set (yy-text	 yy) 0)
       (set (yy-textlen   yy) 0)
@@ -404,7 +404,7 @@
       (set (yy-actions   yy) 0)
       (set (yy-headers   yy) 0)
       (set (yy-footer    yy) 0)
-      (set (yy-svalslen  yy) 16)
+      (set (yy-svalslen  yy) (* 4 _WORD_SIZE))
       (set (yy-svals     yy) (GC_malloc (yy-svalslen yy)))
       (set (yy-footer    yy) 0)
       (set (yy-refill    yy) yyrefill)
@@ -569,19 +569,19 @@
     (set (long@ (+ (yy-stack yy) (yy-stackpos yy))) obj)
     (dprintf "PUSH %d %s\n" (yy-stackpos yy) [[obj printString] _stringValue])
     (dprintf "yy-push ok\n")
-    (incr (yy-stackpos yy) 4)))
+    (incr (yy-stackpos yy) _WORD_SIZE)))
 
 (define yy-top
   (lambda (yy)
     (dprintf "yy-top\n")
     (and (== (yy-stackpos yy) 0) (error "stack undeflow"))
-    (long@ (+ (yy-stack yy) (- (yy-stackpos yy) 4)))))
+    (long@ (+ (yy-stack yy) (- (yy-stackpos yy) _WORD_SIZE)))))
 
 (define yy-pop
   (lambda (yy)
     (dprintf "yy-pop\n")
     (and (== (yy-stackpos yy) 0) (error "stack undeflow"))
-    (let ((obj (long@ (+ (yy-stack yy) (incr (yy-stackpos yy) -4)))))
+    (let ((obj (long@ (+ (yy-stack yy) (incr (yy-stackpos yy) (- _WORD_SIZE))))))
       (dprintf "POP  %d %s\n" (yy-stackpos yy) [[obj printString] _stringValue])
       obj)))
 
@@ -598,7 +598,7 @@
 (define cons
   (lambda (a d)
     (dprintf "cons %p %p\n" a d)
-    (let ((cell (GC_malloc 8)))
+    (let ((cell (GC_malloc (* 2 _WORD_SIZE))))
       (set (car cell) a)
       (set (cdr cell) d)
       cell)))
@@ -648,11 +648,12 @@
 
 ;;----------------------------------------------------------------
 
-(define yyPush
+(define yyPush	; yyleng is a number of values
   (lambda (yytext yyleng yy)
     (debug (printf "yyPush %d + %d\n" (yy-svalpos yy) yyleng))
-    (buffer-full-check (yy-svals yy) (+ (yy-svalpos yy) yyleng) (yy-svalslen yy))
-    (incr (yy-svalpos yy) yyleng)))
+    (let ((size (* _WORD_SIZE yyleng)))
+      (buffer-full-check (yy-svals yy) (+ (yy-svalpos yy) size) (yy-svalslen yy))
+      (incr (yy-svalpos yy) size))))
 
 (define yySet 
   (lambda (yytext yyleng yy)

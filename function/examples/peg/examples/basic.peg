@@ -22,7 +22,7 @@
 (syntax line-number	(lambda (node) `(long@ ,[node second]  )))
 (syntax line-length	(lambda (node) `(long@ ,[node second] 1)))
 (syntax line-source	(lambda (node) `(long@ ,[node second] 2)))
-(syntax line_sizeof	(lambda (node) '12))
+(syntax line_sizeof	(lambda (node) '(* 3 _WORD_SIZE)))
 
 (syntax lines-at	(lambda (node) `(+ lines (* (line_sizeof) ,[node second]))))
 
@@ -32,10 +32,10 @@
 (define epc -1)
 (define batch 0)
 
-(define stack (malloc 4906))
+(define stack (malloc (* _WORD_SIZE 1226)))
 (define sp 0)
 
-(define variables (malloc (* 4 26)))
+(define variables (malloc (* _WORD_SIZE 26)))
 
 (define accept 0)	; forward
 (define saveFile 0)	; forward
@@ -162,10 +162,10 @@ dir                           type \"filename\"
 save \"filename\"               load \"filename\"
 bye|quit|exit                 help\n")
 
-(define %tv (malloc 8))
+(define %tv (malloc (* 2 _WORD_SIZE)))
 
 (syntax tv-sec	(lambda (node) `(long@ ,[node second]  )))
-(syntax tv-usec	(lambda (node) `(long@ ,[node second] 1)))
+(syntax tv-usec	(lambda (node) `(int@ (+ ,[node second] _WORD_SIZE))))	; a macOS suseconds_t has 4 bytes
 
 (define ms
   (lambda ()

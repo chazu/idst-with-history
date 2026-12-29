@@ -133,13 +133,13 @@
 				     0 ; 0 arg count
 				     ))
 	  (gc   (XDefaultGC dpy))
-	  (xwa  (malloc 60)))
-      (set (int@ (+ xwa 40)) 0x1ffffff)	; event mask
+	  (xwa  (malloc (* 15 _WORD_SIZE))))
+      (set (long@ xwa (if (== _WORD_SIZE 4) 10 9)) 0x1ffffff)	; event mask
       (XChangeWindowAttributes dpy win 2048 xwa)
       (XSetWindowBackground dpy win -1)
       (XMapWindow dpy win)
       (XSync dpy 0)
-      (let ((evt (malloc 96)))
+      (let ((evt (malloc (* 24 _WORD_SIZE))))
 	(while
 	  (begin
 	    (XNextEvent dpy evt)

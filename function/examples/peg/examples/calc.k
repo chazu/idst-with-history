@@ -3,8 +3,8 @@
 (define stack  (malloc 1024))
 (define stackp stack)
 
-(define push (lambda (x) (set (long@ stackp) x) (incr stackp 4)))
-(define pop  (lambda (x) (incr stackp -4) (long@ stackp)))
+(define push (lambda (x) (set (long@ stackp) x) (incr stackp _WORD_SIZE)))
+(define pop  (lambda (x) (incr stackp (- _WORD_SIZE)) (long@ stackp)))
 
 (require 'calc.peg)
 

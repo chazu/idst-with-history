@@ -46,7 +46,7 @@
 
 (define compute-ip-checksum	(lambda (ip) (checksum ip (+ ip (* 4 (ip-headerSize ip))))))
 (define ip-payload		(lambda (ip) (+ ip (* 4 (ip-headerSize ip)))))
-(define ip-protocols		(calloc 256 4))
+(define ip-protocols		(calloc 256 _WORD_SIZE))
 (define ip-register-protocol	(lambda (number protocol) (set (long@ ip-protocols number) protocol)))
 
 (define ip-receive

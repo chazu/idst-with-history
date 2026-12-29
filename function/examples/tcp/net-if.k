@@ -2,8 +2,20 @@
 
 (define NetworkPseudoInterface (import "NetworkPseudoInterface"))
 
-(define ntohl (dlsym "ntohl"))
-(define htonl (dlsym "htonl"))
+;; <arpa/inet.h> can define ntohl and htonl as macros only, and then dlsym does not find them.
+;; This function reads the bytes of the integer in network order, on each type of processor.
+
+(define %net-long (malloc 4))
+
+(define ntohl
+  (lambda (x)
+    (set (int@ %net-long) x)
+    (| (<< (& 255 (char@ %net-long 0)) 24)
+       (<< (& 255 (char@ %net-long 1)) 16)
+       (<< (& 255 (char@ %net-long 2))  8)
+	   (& 255 (char@ %net-long 3)))))
+
+(define htonl ntohl)
 
 (define ifconfig
   (lambda (deviceNode localAddress remoteAddress protocol)

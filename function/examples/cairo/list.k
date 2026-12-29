@@ -4,8 +4,8 @@
 
 (define List-new
   (lambda ()
-    (let ((l (malloc 12)))
-      (set (List-elements l) (malloc 16))
+    (let ((l (malloc (* 3 _WORD_SIZE))))
+      (set (List-elements l) (malloc (* 4 _WORD_SIZE)))
       (set (List-size     l) 0)
       (set (List-capacity l) 4)
       l)))
@@ -13,7 +13,7 @@
 (define List-grow
   (lambda (l)
     (let ((s (* 2 (List-size l))))
-      (set (List-elements l) (realloc (List-elements l) (* 4 s)))
+      (set (List-elements l) (realloc (List-elements l) (* _WORD_SIZE s)))
       (set (List-capacity l) s)
       l)))
 

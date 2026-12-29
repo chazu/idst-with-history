@@ -6,14 +6,15 @@ ProfiledMethod : Object ( _method count next )
 
 ProfiledMethod new
 {
-    oop clone= (oop)malloc(sizeof(oop) + sizeof(*self)) + 1;
+    oop clone= (oop)((oop *)malloc(sizeof(oop) + sizeof(*self)) + 1);
     clone->_vtable[-1]= self->_vtable[-1];
     _return(clone);
 }
 
 ProfiledMethod delete
 {
-    free(v_self - 1);
+    ((struct __methodinfo *)self->v__method)->meta= 0;
+    free((oop *)v_self - 1);
 }
 
 ProfiledMethod release
@@ -28,7 +29,7 @@ ProfiledMethod withMethod_: _mi
 [
     {
 	struct __methodinfo *mi= (struct __methodinfo *)v__mi;
-	if (mi->meta) return (oop)mi->meta;
+	if (mi->meta) { _return (oop)mi->meta; }
     }.
     self := self new.
     _method := _mi.
@@ -89,7 +90,7 @@ ProfiledMethod sort
 
 ProfiledMethod tally
 [
-    ^count + (next ifTrue: [next count] ifFalse: [0])
+    ^count + (next ifTrue: [next tally] ifFalse: [0])
 ]
 
 ProfiledMethod exchange: other
@@ -156,7 +157,7 @@ Object perform: aSymbol every: nSeconds
 	else
 	  {
 	    signal(SIGALRM, SIG_IGN);
-	    setitimer(ITIMER_REAL, 0, 0);
+	    setitimer(ITIMER_REAL, &interval, 0);
 	    disableStatisticalProfile();
 	  }
 #     endif

@@ -760,9 +760,9 @@ __builtin_va_list=	'__builtin_va_list'	&[^a-zA_Z0-9_] -
 (define gettimeofday (dlsym "gettimeofday"))
 
 (syntax tv-sec	(lambda (node) `(long@ ,[node second]  )))
-(syntax tv-usec	(lambda (node) `(long@ ,[node second] 1)))
+(syntax tv-usec	(lambda (node) `(int@ (+ ,[node second] _WORD_SIZE))))	; a macOS suseconds_t has 4 bytes
 
-(define %timeval (malloc 8))
+(define %timeval (malloc (* 2 _WORD_SIZE)))
 
 (define ms
   (lambda ()

@@ -33,7 +33,7 @@
 (syntax re-head		(lambda (node comp) `(long@ ,[node second]  )))
 (syntax re-tail		(lambda (node comp) `(long@ ,[node second] 1)))
 
-(define make-re		(lambda () (calloc 1 8)))
+(define make-re		(lambda () (calloc 2 _WORD_SIZE)))
 (define free-re		(lambda (re) (free re 8)))
 
 ;;----------------------------------------------------------------
@@ -46,7 +46,7 @@
 
 (define make-state
   (lambda (accept data next1 next2)
-    (let ((state (calloc 1 20)))
+    (let ((state (calloc 5 _WORD_SIZE)))
       (set (state-accept state) accept)
       (set (state-data   state) data  )
       (set (state-next1  state) next1 )
@@ -73,11 +73,11 @@
 
 (define make-list
   (lambda ()
-    (let ((list (malloc 16)))
+    (let ((list (malloc (* 4 _WORD_SIZE))))
       (set (list-position list)  0)
       (set (list-size     list)  0)
       (set (list-capacity list) 32)
-      (set (list-states   list) (malloc (* 4 (list-capacity list))))
+      (set (list-states   list) (malloc (* _WORD_SIZE (list-capacity list))))
       list)))
 
 (syntax list-append
@@ -86,7 +86,7 @@
        (and (== (list-size _list) (list-capacity _list))
 	    (let ()
 	      (set (list-capacity _list) (* 2 (list-capacity _list)))
-	      (set (list-states _list) (realloc (list-states _list) (* 4 (list-capacity _list))))))
+	      (set (list-states _list) (realloc (list-states _list) (* _WORD_SIZE (list-capacity _list))))))
        (set (list-states-at _list (list-size _list)) _state)
        (incr (list-size _list))
        _list)))

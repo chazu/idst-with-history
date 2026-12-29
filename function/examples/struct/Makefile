@@ -16,4 +16,6 @@ clean : .FORCE
 	rm -f $(LIB).k $(LIB).k-gen.c
 	rm -f *~ .*history
 
+.DELETE_ON_ERROR :
+
 .FORCE :

@@ -7,8 +7,7 @@ LIBS = Match.o Match-printing.o ParseStream.o NetworkPseudoInterface.o
 all : $(LIBS) $(PROGRAM)
 
 test : $(LIBS) $(PROGRAM) .FORCE
-	time ./$(PROGRAM) < test.k
-#	$(JOLT) boot.k $(PROGRAM).k
+	( grep -v '^(load "tcp.k")' boot.k; cat test.k ) | ./$(PROGRAM)
 
 .SUFFIXES :
 

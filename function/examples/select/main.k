@@ -12,7 +12,7 @@
 	  (nlimit  [node size])
 	  (lindex  0)
 	  (nlabels (- [[node size] _integerValue] 2))
-	  (labels  (malloc (* nlabels 4))))
+	  (labels  (malloc (* nlabels _WORD_SIZE))))
       [block add: [[BRI new] lhs: [`(long@ ,[Integer value_: labels] ,[node second]) translate: comp]]]
       (while (< nindex nlimit)
 	(let ((label [comp newLabel]))

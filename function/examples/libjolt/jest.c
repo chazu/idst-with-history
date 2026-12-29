@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include "jolt.h"
 
 typedef unsigned int pixel_t;

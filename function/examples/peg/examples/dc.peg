@@ -1,6 +1,6 @@
 %{
 (define atoi	(dlsym "atoi"))
-(define vars	(malloc (* 4 26)))
+(define vars	(malloc (* _WORD_SIZE 26)))
 %}
 
 Stmt	= - e:Expr EOL			{ (printf "%d\n" e) }

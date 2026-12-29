@@ -1,4 +1,4 @@
-(syntax Text-new	(lambda (node compiler) `(GC_malloc 20)))
+(syntax Text-new	(lambda (node compiler) `(GC_malloc (* 5 _WORD_SIZE))))
 
 (syntax Text-string	(lambda (node compiler) `(long@ ,[node second] 0)))
 (syntax Text-start	(lambda (node compiler) `(long@ ,[node second] 1)))

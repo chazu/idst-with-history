@@ -14,10 +14,11 @@ else
 CLIBS		= 
 endif
 
-CFLAGS		= -g -Wall -I../../../object/stage2/include
+MFLAGS		= $(shell $(IDC) -C MFLAGS)
+CFLAGS		= -g -Wall $(MFLAGS) -I../../../object/stage2/include
 
 callin : $(LIBS) callin.o
-	gcc -o $@ $(LIBS) callin.o ../../../object/stage2/libid_g.o ../../../object/stage2/gc.a $(OBJECTS)/*.o
+	gcc $(MFLAGS) -o $@ $(LIBS) callin.o ../../../object/stage2/libid_g.o ../../../object/stage2/gc.a $(OBJECTS)/*.o $(shell $(IDC) -C LDFLAGS) $(shell $(IDC) -C LDLIBS)
 
 
 run : callin

@@ -13,8 +13,8 @@
 
 (define xdbe (!= win buf))
 
-(let ((xwa  (malloc 60)))
-  (set (int@ (+ xwa 40))
+(let ((xwa  (XSetWindowAttributes-new)))
+  (set (XSetWindowAttributes-event-mask xwa)
        (| (<< 1  0)	;; KeyPressMask
 	  (<< 1  1)	;; KeyReleaseMask
 	  (<< 1  2)	;; ButtonPressMask
@@ -47,7 +47,7 @@
 
 (define sfc (send '_cairo_xlib_surface_create libcairo dpy buf (XDefaultVisual dpy (XDefaultScreen dpy)) 600 400))
 
-(define evt (malloc 96))
+(define evt (XEvent-new))
 
 (define tracking 0)
 
@@ -79,10 +79,10 @@
 
 (define angle 0.0)
 
-(define info (malloc 8))
+(define info (XdbeSwapInfo-new))
 
-(set (int@ info 0) win)
-(set (int@ info 1) xdbe-action)
+(set (XdbeSwapInfo-window info) win)
+(set (XdbeSwapInfo-action info) xdbe-action)
 
 (define draw
   (lambda ()
@@ -105,13 +105,13 @@
 
 (while 1
   (XNextEvent dpy evt)
-  (let ((type (int@ evt)))
+  (let ((type (XEvent-type evt)))
     (if (== type 3) (exit 0))
-    (if (== type 4) (start-tracking (int@ evt 8) (int@ evt 9)))
-    (if (== type 5) (stop-tracking  (int@ evt 8) (int@ evt 9)))
+    (if (== type 4) (start-tracking (XEvent-x evt) (XEvent-y evt)))
+    (if (== type 5) (stop-tracking  (XEvent-x evt) (XEvent-y evt)))
     (if (== type 6)
 	(begin
-	  (do-tracking (int@ evt 8) (int@ evt 9))
+	  (do-tracking (XEvent-x evt) (XEvent-y evt))
 	  (draw)))))
 
 (exit 0)

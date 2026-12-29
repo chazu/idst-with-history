@@ -182,7 +182,7 @@ SmallInteger bitShift: displacement
           if ((l == (s >> r)) && ((s ^ (s << 1)) >= 0)) { _return (oop)(long)(s << 1 | 1); }
         }
       } else if (r >= -31) {
-  	int s= l >> r;
+  	int s= l >> -r;
         _return (oop)(long)(s << 1 | 1);
       }
     }.
@@ -880,6 +880,8 @@ Integer >> 	aNumber	[ ^aNumber isInteger ifTrue: [self asLargeInteger >> 	  aNum
 Integer bitAnd: aNumber	[ ^aNumber isInteger ifTrue: [self asLargeInteger bitAnd: aNumber] ifFalse: [aNumber adaptToInteger: self andSend: #bitAnd:] ]
 Integer bitOr:  aNumber	[ ^aNumber isInteger ifTrue: [self asLargeInteger bitOr:  aNumber] ifFalse: [aNumber adaptToInteger: self andSend: #bitOr: ] ]
 Integer bitXor: aNumber	[ ^aNumber isInteger ifTrue: [self asLargeInteger bitXor: aNumber] ifFalse: [aNumber adaptToInteger: self andSend: #bitXor:] ]
+
+Integer bitShift: displacement	[ ^displacement >= 0 ifTrue: [self << displacement] ifFalse: [self >> (0 - displacement)] ]
 
 Integer & aNumber	[ ^self bitAnd: aNumber ]
 Integer | aNumber	[ ^self bitOr:  aNumber ]
