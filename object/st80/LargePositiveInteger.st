@@ -40,34 +40,42 @@ LargePositiveInteger withBytes: aByteArray
     bytes := aByteArray.
 ]
 
+"The constructor of literals.  It answers a SmallInteger if the value fits, because that depends on the machine."
+
 LargePositiveInteger size_: _size value_: _bytes
 [
-    ^self withBytes: (ByteArray size_: _size value_: _bytes)
+    ^(self withBytes: (ByteArray size_: _size value_: _bytes)) normalize
 ]
+
+"The value is an unsigned long."
 
 LargePositiveInteger value_: _word
 [
-    | _bytes |
-    self := self new: 4.
+    | _bytes size |
+    { v_size= _small(sizeof(long)); }.
+    self := self new: size.
     _bytes := bytes _bytes.
     {
-	((unsigned char *)v__bytes)[0]= ((unsigned long)v__word >>  0) & 0xff;
-	((unsigned char *)v__bytes)[1]= ((unsigned long)v__word >>  8) & 0xff;
-	((unsigned char *)v__bytes)[2]= ((unsigned long)v__word >> 16) & 0xff;
-	((unsigned char *)v__bytes)[3]= ((unsigned long)v__word >> 24) & 0xff;
+	int i;
+	for (i= 0;  i < (int)sizeof(long);  ++i)
+	  ((unsigned char *)v__bytes)[i]= (unsigned long)v__word >> (i * 8) & 0xff;
     }.
+    ^self normalize
 ]
+
+"The low bits of the value, as many as a long has."
 
 LargePositiveInteger _integerValue
 [
-    | _bytes |
-    bytes size ~~ 4 ifTrue: [^super _integerValue].
+    | _bytes size |
+    size := bytes size.
     _bytes := bytes _bytes.
     {
-	return (oop)(long)(   (((unsigned char *)v__bytes)[0]      )
-		+	      (((unsigned char *)v__bytes)[1] <<  8)
-		+	      (((unsigned char *)v__bytes)[2] << 16)
-		+	      (((unsigned char *)v__bytes)[3] << 24) );
+	unsigned long value= 0;
+	long i= (long)v_size >> 1;
+	if (i > (long)sizeof(long)) i= sizeof(long);
+	while (i--) value= value << 8 | ((unsigned char *)v__bytes)[i];
+	return (oop)value;
     }.
 ]
 
@@ -128,6 +136,20 @@ LargePositiveInteger normalize
     ^len < oldLen
 	ifTrue:  [self growTo: len]
 	ifFalse: [self]
+]
+
+"A LargeInteger is never equal to a SmallInteger, because the results of all operations are normal."
+
+LargePositiveInteger = anInteger
+[
+    ^anInteger isInteger
+	and: [self negative == anInteger negative
+	and: [(self digitCompare: anInteger) = 0]]
+]
+
+LargePositiveInteger hash
+[
+    ^bytes inject: 0 into: [:hash :byte | hash * 31 + byte bitAnd: 0x00FFFFFF]
 ]
 
 LargePositiveInteger abs	[ ^self ]

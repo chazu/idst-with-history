@@ -77,8 +77,8 @@ SmallInteger asString [ ^self printString ]
 SmallInteger + aNumber
 [
     { if ((long)v_aNumber & 1) {
-	int s= ((int)(long)v_self >> 1) + ((int)(long)v_aNumber >> 1);
-        if ((s ^ (s << 1)) >= 0) { _return (oop)(long)(s << 1 | 1); }
+	long long n= (long long)((long)v_self >> 1) + ((long)v_aNumber >> 1);
+	if (_isSmall(n)) { _return _small(n); }
     } }.
     ^super + aNumber
 ]
@@ -86,8 +86,8 @@ SmallInteger + aNumber
 SmallInteger - aNumber
 [
     { if ((long)v_aNumber & 1) {
-	int s= ((int)(long)v_self >> 1) - ((int)(long)v_aNumber >> 1);
-        if ((s ^ (s << 1)) >= 0) { _return (oop)(long)(s << 1 | 1); }
+	long long n= (long long)((long)v_self >> 1) - ((long)v_aNumber >> 1);
+	if (_isSmall(n)) { _return _small(n); }
     } }.
     ^super - aNumber
 ]
@@ -95,8 +95,8 @@ SmallInteger - aNumber
 SmallInteger * aNumber
 [
     { if ((long)v_aNumber & 1) {
-	long long s= (long long)((long)v_self >> 1) * ((long)v_aNumber >> 1);
-        if ((s >= -(1LL << 30)) && (s < (1LL << 30))) { _return (oop)(long)(s * 2 + 1); }
+	long long n;
+	if (!__builtin_mul_overflow((long)v_self >> 1, (long)v_aNumber >> 1, &n) && _isSmall(n)) { _return _small(n); }
     } }.
     ^super * aNumber
 ]
@@ -104,8 +104,8 @@ SmallInteger * aNumber
 SmallInteger / aNumber
 [
     { if (((long)v_aNumber & 1) && ((long)v_aNumber != 1)) {
-	int l= (int)(long)v_self >> 1, r= (int)(long)v_aNumber >> 1, s= l / r;
-	if (s * r == l) { _return (oop)(long)(s << 1 | 1); }
+	long long l= (long)v_self >> 1, r= (long)v_aNumber >> 1, n= l / r;
+	if (n * r == l && _isSmall(n)) { _return _small(n); }
     } }.
     aNumber = 0 ifTrue: [^self errorDivisionByZero].
     ^aNumber isSmallInteger
@@ -116,7 +116,7 @@ SmallInteger / aNumber
 SmallInteger // aNumber
 [
     { if (((long)v_aNumber & 1) && ((long)v_aNumber != 1)) {
-        int rcvr= (int)(long)v_self >> 1, arg= (int)(long)v_aNumber >> 1, result;
+        long long rcvr= (long)v_self >> 1, arg= (long)v_aNumber >> 1, result;
 	if (rcvr > 0) {
 	  if (arg > 0) {
 	    result= rcvr / arg;
@@ -133,8 +133,7 @@ SmallInteger // aNumber
 	    result= rcvr / arg;
 	  }
 	}
-	if ((result ^ (result << 1)) >= 0)
-	  { _return (oop)(long)(result << 1 | 1); }
+	if (_isSmall(result)) { _return _small(result); }
     } }.
     ^super // aNumber
 ]
@@ -142,119 +141,108 @@ SmallInteger // aNumber
 SmallInteger \\ aNumber
 [
     { if (((long)v_aNumber & 1) && ((long)v_aNumber != 1)) {
-	int num= (int)(long)v_aNumber >> 1, rem= ((int)(long)v_self >> 1) % num;
-	if (num < 0) {
-	  if (rem > 0) rem += num;
+	long rem= ((long)v_self >> 1) % ((long)v_aNumber >> 1);
+	if ((long)v_aNumber < 0) {
+	  if (rem > 0) rem += ((long)v_aNumber >> 1);
 	} else {
-	  if (rem < 0) rem += num;
+	  if (rem < 0) rem += ((long)v_aNumber >> 1);
 	}
-	if ((rem ^ (rem << 1)) >= 0)
-	  { _return (oop)(long)(rem << 1 | 1); }
+	_return _small(rem);
     } }.
     ^super \\ aNumber
 ]
 
 SmallInteger bitAnd: anInteger
 [
-    { if (((long)v_anInteger & 1) && ((long)v_self > 0) && ((long)v_anInteger > 0))  { _return (oop)(((long)v_self & (long)v_anInteger) | 1); } }.
+    { if ((long)v_anInteger & 1) { _return (oop)((long)v_self & (long)v_anInteger); } }.
     ^super bitAnd: anInteger
 ]
 
 SmallInteger bitOr: anInteger
 [
-    { if (((long)v_anInteger & 1) && ((long)v_self > 0) && ((long)v_anInteger > 0))  { _return (oop)(((long)v_self | (long)v_anInteger) | 1); } }.
+    { if ((long)v_anInteger & 1) { _return (oop)((long)v_self | (long)v_anInteger); } }.
     ^super bitOr: anInteger
 ]
 
 SmallInteger bitXor: anInteger
 [
-    { if (((long)v_anInteger & 1) && ((long)v_self > 0) && ((long)v_anInteger > 0))  { _return (oop)(((long)v_self ^ (long)v_anInteger) | 1); } }.
+    { if ((long)v_anInteger & 1) { _return (oop)(((long)v_self ^ (long)v_anInteger) | 1); } }.
     ^super bitXor: anInteger
 ]
 
 SmallInteger bitShift: displacement
 [
     displacement isSmallInteger ifFalse: [^self error: 'non-Integer displacement'].
-    { int l= (int)(long)v_self >> 1, r= (int)(long)v_displacement >> 1;
-      if (r >= 0) {
-        if (r <= 31) {
-          int s= l << r;
-          if ((l == (s >> r)) && ((s ^ (s << 1)) >= 0)) { _return (oop)(long)(s << 1 | 1); }
-        }
-      } else if (r >= -31) {
-  	int s= l >> -r;
-        _return (oop)(long)(s << 1 | 1);
-      }
+    { long long l= (long)v_self >> 1, r= (long)v_displacement >> 1, n;
+      if (r < 0) { _return _small(l >> (r < -63 ? 63 : -r)); }
+      if (r <= 62 && !__builtin_mul_overflow(l, 1LL << r, &n) && _isSmall(n)) { _return _small(n); }
     }.
-    self >= 0 ifTrue: [^super bitShift: displacement].
-    ^(self negated bitShift: displacement) negated
+    ^super bitShift: displacement
 ]
 
 SmallInteger << displacement
 [
-    {
-      if ((int)(long)v_self & (int)(long)v_displacement & 1) {
-	int l= (int)(long)v_self >> 1, r= (int)(long)v_displacement >> 1, s= (l << r);
-	if ((r >= 0) && (r <= 31) && ((s ^ (s << 1)) >= 0) && ((s >> r) == l)) { _return (oop)(long)(s << 1 | 1); }
+    { if ((long)v_displacement & 1) {
+	long long l= (long)v_self >> 1, r= (long)v_displacement >> 1, n;
+	if (r >= 0 && r <= 62 && !__builtin_mul_overflow(l, 1LL << r, &n) && _isSmall(n)) { _return _small(n); }
     } }.
     ^super << displacement
 ]
 
 SmallInteger >> displacement
 [
-    {
-      if ((int)(long)v_self & (int)(long)v_displacement & 1) {
-	int l= (int)(long)v_self >> 1, r= (int)(long)v_displacement >> 1, s= (l >> r);
-	if ((r >= 0) && (r <= 31)) { _return (oop)(long)(s << 1 | 1); }
+    { if ((long)v_displacement & 1) {
+	long long l= (long)v_self >> 1, r= (long)v_displacement >> 1;
+	if (r >= 0) { _return _small(l >> (r > 63 ? 63 : r)); }
     } }.
     ^super >> displacement
 ]
 
 SmallInteger < aNumber
 [
-    { if ((int)(long)v_aNumber & 1) { _return ((int)(long)v_self < (int)(long)v_aNumber) ? v_true : v_false; } }.
+    { if ((long)v_aNumber & 1) { _return ((long)v_self < (long)v_aNumber) ? v_true : v_false; } }.
     ^super < aNumber
 ]
 
 SmallInteger <= aNumber
 [
-    { if ((int)(long)v_aNumber & 1) { _return ((int)(long)v_self <= (int)(long)v_aNumber) ? v_true : v_false; } }.
+    { if ((long)v_aNumber & 1) { _return ((long)v_self <= (long)v_aNumber) ? v_true : v_false; } }.
     ^super <= aNumber
 ]
 
 SmallInteger = aNumber
 [
-    { if ((int)(long)v_aNumber & 1) { _return ((int)(long)v_self == (int)(long)v_aNumber) ? v_true : v_false; } }.
+    { if ((long)v_aNumber & 1) { _return ((long)v_self == (long)v_aNumber) ? v_true : v_false; } }.
     ^super = aNumber
 ]
 
 SmallInteger ~= aNumber
 [
-    { if ((int)(long)v_aNumber & 1) { _return ((int)(long)v_self != (int)(long)v_aNumber) ? v_true : v_false; } }.
+    { if ((long)v_aNumber & 1) { _return ((long)v_self != (long)v_aNumber) ? v_true : v_false; } }.
     ^super ~= aNumber
 ]
 
 SmallInteger >= aNumber
 [
-    { if ((int)(long)v_aNumber & 1) { _return ((int)(long)v_self >= (int)(long)v_aNumber) ? v_true : v_false; } }.
+    { if ((long)v_aNumber & 1) { _return ((long)v_self >= (long)v_aNumber) ? v_true : v_false; } }.
     ^super >= aNumber
 ]
 
 SmallInteger > aNumber
 [
-    { if ((int)(long)v_aNumber & 1) { _return ((int)(long)v_self > (int)(long)v_aNumber) ? v_true : v_false; } }.
+    { if ((long)v_aNumber & 1) { _return ((long)v_self > (long)v_aNumber) ? v_true : v_false; } }.
     ^super > aNumber
 ]
 
 SmallInteger | aNumber
 [
-    { if ((int)(long)v_aNumber & 1) { _return (oop)(long)(((int)(long)v_self | (int)(long)v_aNumber)); } }.
+    { if ((long)v_aNumber & 1) { _return (oop)(((long)v_self | (long)v_aNumber)); } }.
     ^super | aNumber
 ]
 
 SmallInteger & aNumber
 [
-    { if ((int)(long)v_aNumber & 1) { _return (oop)(long)(((int)(long)v_self & (int)(long)v_aNumber)); } }.
+    { if ((long)v_aNumber & 1) { _return (oop)(((long)v_self & (long)v_aNumber)); } }.
     ^super & aNumber
 ]
 
@@ -304,7 +292,7 @@ SmallInteger copy	[ ]
 
 Float        asFloat	[ ]
 SmallInteger asFloat	[ ^Float new setIntegerValue_: self _integerValue ]
-Integer      asFloat	[ ^self asFloatScaled: 1.0 ]
+Integer      asFloat	[ ^self < 0 ifTrue: [self negated asFloat negated] ifFalse: [self asFloatScaled: 1.0] ]
 
 Float	hash
 {
@@ -462,12 +450,25 @@ Float > aNumber
 ]
 
 Float truncated
-{
-    double l, i;
-    memcpy(&l, self, sizeof(l));
-    modf(l, &i);
-    _return (oop)((long)i << 1 | 1);
-}
+[
+    | high low exponent |
+    {
+	double d, i;
+	int e;
+	memcpy(&d, v_self, sizeof(d));
+	modf(d, &i);
+	if (i >= -(double)_smallLimit && i < (double)_smallLimit) { _return _small((long long)i); }
+	if (i - i == 0)			/* finite */
+	  {
+	    d= ldexp(frexp(i, &e), 27);	/* the 53 bits of the fraction, in two parts */
+	    v_high=	_small((long)d);
+	    v_low=	_small((long)ldexp(modf(d, &i), 26));
+	    v_exponent= _small(e - 53);
+	  }
+    }.
+    high == nil ifTrue: [^self primitiveFailed].
+    ^high * 67108864 + low bitShift: exponent
+]
 
 Float fractionPart
 [
@@ -621,8 +622,11 @@ LargeInteger size_: _size value_: _bytes
 	    mp_add((mp_int *)self, &digit, (mp_int *)self);
 	  }
         mp_clear(&digit);
-    }
+    }.
+    ^self normalize	"this is the constructor of literals: whether the value fits a SmallInteger depends on the machine"
 ]
+
+LargeNegativeInteger size_: _size value_: _bytes	[ ^(LargeInteger size_: _size value_: _bytes) negated ]
 
 LargeInteger new
 [
@@ -653,6 +657,14 @@ LargeInteger _integerValue
 LargeInteger +  aNumber	[ ^aNumber isInteger ifTrue: [self mpAdd: aNumber asLargeInteger] ifFalse: [super +  aNumber] ]
 LargeInteger -  aNumber	[ ^aNumber isInteger ifTrue: [self mpSub: aNumber asLargeInteger] ifFalse: [super -  aNumber] ]
 LargeInteger *  aNumber	[ ^aNumber isInteger ifTrue: [self mpMul: aNumber asLargeInteger] ifFalse: [super *  aNumber] ]
+LargeInteger /  aNumber
+[
+    | quotient |
+    aNumber isInteger ifFalse: [^super / aNumber].
+    aNumber = 0 ifTrue: [^self errorDivisionByZero].
+    quotient := self // aNumber.
+    ^quotient * aNumber = self ifTrue: [quotient] ifFalse: [self asFloat / aNumber]
+]
 LargeInteger // aNumber	[ ^aNumber isInteger ifTrue: [self mpDiv: aNumber asLargeInteger] ifFalse: [super // aNumber] ]
 LargeInteger \\ aNumber	[ ^aNumber isInteger ifTrue: [self mpMod: aNumber asLargeInteger] ifFalse: [super \\ aNumber] ]
 
@@ -663,29 +675,20 @@ LargeInteger bitXor: aNumber	[ ^aNumber isInteger ifTrue: [self mpXor: aNumber a
 LargeInteger << anInteger
 [
     | result |
+    (anInteger isSmallInteger and: [anInteger >= 0]) ifFalse: [^self primitiveFailed].
     result := self new.
-    {
-        if ((long)v_anInteger & 1)
-        {
-	    mp_mul_2d((mp_int *)v_self, (long)v_anInteger >> 1, (mp_int *)v_result);
-	    _return v_result;
-        }
-    }.
-    ^self primitiveFailed
+    { mp_mul_2d((mp_int *)v_self, (long)v_anInteger >> 1, (mp_int *)v_result); }.
+    ^result normalize
 ]
 
 LargeInteger >> anInteger
 [
     | result |
+    (anInteger isSmallInteger and: [anInteger >= 0]) ifFalse: [^self primitiveFailed].
+    self < 0 ifTrue: [^ -1 - (-1 - self >> anInteger)].	"round down, not to 0"
     result := self new.
-    {
-        if ((long)v_anInteger & 1)
-        {
-	    mp_div_2d((mp_int *)v_self, (long)v_anInteger >> 1, (mp_int *)v_result, (mp_int *)0);
-	    _return v_result;
-        }
-    }.
-    ^self primitiveFailed
+    { mp_div_2d((mp_int *)v_self, (long)v_anInteger >> 1, (mp_int *)v_result, (mp_int *)0); }.
+    ^result normalize
 ]
 
 LargeInteger mpAdd: aLargeInteger
@@ -717,7 +720,16 @@ LargeInteger mpDiv: aLargeInteger
     | quo rem |
     quo := self new.
     rem := self new.
-    { mp_div((mp_int *)v_self, (mp_int *)v_aLargeInteger, (mp_int *)v_quo, (mp_int *)v_rem); }.
+    {
+	mp_div((mp_int *)v_self, (mp_int *)v_aLargeInteger, (mp_int *)v_quo, (mp_int *)v_rem);
+	if (!mp_iszero((mp_int *)v_rem) && ((mp_int *)v_rem)->sign != ((mp_int *)v_aLargeInteger)->sign)	/* round down, not to 0 */
+	  {
+	    mp_int one;
+	    mp_init_set_int(&one, 1);
+	    mp_sub((mp_int *)v_quo, &one, (mp_int *)v_quo);
+	    mp_clear(&one);
+	  }
+    }.
     ^quo normalize
 ]
 
@@ -726,7 +738,11 @@ LargeInteger mpMod: aLargeInteger
     | quo rem |
     quo := self new.
     rem := self new.
-    { mp_div((mp_int *)v_self, (mp_int *)v_aLargeInteger, (mp_int *)v_quo, (mp_int *)v_rem); }.
+    {
+	mp_div((mp_int *)v_self, (mp_int *)v_aLargeInteger, (mp_int *)v_quo, (mp_int *)v_rem);
+	if (!mp_iszero((mp_int *)v_rem) && ((mp_int *)v_rem)->sign != ((mp_int *)v_aLargeInteger)->sign)	/* round down, not to 0 */
+	  mp_add((mp_int *)v_rem, (mp_int *)v_aLargeInteger, (mp_int *)v_rem);
+    }.
     ^rem normalize
 ]
 
@@ -759,18 +775,19 @@ LargeInteger negated
     | result |
     result := self new.
     { mp_neg((mp_int *)self, (mp_int *)v_result); }.
-    ^result
+    ^result normalize
 ]
 
 Integer normalize	[]
 
 LargeInteger normalize
 {
-    int nBits= mp_count_bits((mp_int *)self);
-    if (nBits <= 30)
+    mp_int *mp= (mp_int *)self;
+    if (mp_count_bits(mp) < (int)sizeof(long) * 8)
     {
-	long val= (long)mp_get_long((mp_int *)self);
-	_return (oop)(val << 1 | 1);
+	long long val= (long)mp_get_long(mp);
+	if (MP_NEG == mp->sign) val= -val;
+	if (_isSmall(val)) { _return _small(val); }
     }
     _return v_self;
 }
@@ -846,13 +863,13 @@ Integer printStringBase: base
 
 Integer value_: _i
 [
-    { if (-0x40000000 <= (long)v__i && (long)v__i <= 0x3fffffff) { _return (oop)((long)v__i << 1 | 1); } }.
+    { if (_isSmall((long long)(long)v__i)) { _return _small((long)v__i); } }.
     ^LargeInteger value_: _i
 ]
 
 Integer unsignedValue_: _i
 [
-    { if ((unsigned long)v__i <= 0x3fffffff) { _return (oop)((long)v__i << 1 | 1); } }.
+    { if ((unsigned long)v__i < (unsigned long)_smallLimit) { _return _small(v__i); } }.
     ^LargeInteger unsignedValue_: _i
 ]
 

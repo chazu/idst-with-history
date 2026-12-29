@@ -34,13 +34,15 @@ def literals(code):
     return len(re.findall(r"^  l_\d+= ", code, re.M))
 
 
-def test_word_array_loses_the_sign(tmp_path):
+def test_word_array(tmp_path):
     code = compile_expression(tmp_path, "^#{1 -2 -1073741825}")
-    assert re.search(r"wl_2\[3\]= \{\s+1,\s+2147483646,\s+1073741825\n\};", code)
+    assert re.search(r"wl_2\[3\]= \{\s+1,\s+4294967294,\s+3221225471\n\};", code)
+    original = compile_expression(tmp_path, "^#{1 -2 -1073741825}", original=True)  # loses the sign
+    assert re.search(r"wl_2\[3\]= \{\s+1,\s+2147483646,\s+1073741825\n\};", original)
 
 
 @pytest.mark.parametrize(
-    "expression, count",
+    "expression, original_count",
     [
         ("3 foo: 3", 1),
         ("'a' foo: 'a'", 1),
@@ -50,8 +52,17 @@ def test_word_array_loses_the_sign(tmp_path):
         ("#{1073741824} foo: #{1073741824}", 2),
     ],
 )
-def test_equal_literals_share_unless_they_hold_large_integers(tmp_path, expression, count):
-    assert literals(compile_expression(tmp_path, expression)) == count
+def test_equal_literals_share(tmp_path, expression, original_count):
+    """In the original, large integers do not share."""
+    assert literals(compile_expression(tmp_path, expression)) == 1
+    assert literals(compile_expression(tmp_path, expression, original=True)) == original_count
+
+
+def test_integer_of_more_than_31_bits(tmp_path):
+    """The C must be correct for 32-bit machines, where this is not a SmallInteger."""
+    code = compile_expression(tmp_path, "^x + 1073741824")
+    assert r'_sendv(s_size_5f_value_5f_, 3, v_Large, (oop)4L, (oop)"\000\000\000\100");' in code
+    assert "if ((1 & (long)_1 & (long)_2) && _isSmall(_n= _l + _r))" in code
 
 
 def test_statement_after_return_is_accepted(tmp_path):
@@ -104,6 +115,7 @@ def test_many_arguments(tmp_path):
         ("T () T m [ 'abc ]", "EOF in string literal"),
         ("T (a) T (b)", "declaration of 'T' conflicts"),
         ("[ #{4294967296} ]", "does not fit in 32 bits"),
+        ("[ #{-2147483649} ]", "does not fit in 32 bits"),
         ("{ import: Nope }", "Nope: No such file"),
     ],
 )

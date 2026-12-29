@@ -176,12 +176,25 @@ Float > aNumber
 ]
 
 Float truncated
-{
-    double l, i;
-    memcpy(&l, self, sizeof(l));
-    modf(l, &i);
-    return (oop)((long)i << 1 | 1);
-}
+[
+    | high low exponent |
+    {
+	double d, i;
+	int e;
+	memcpy(&d, v_self, sizeof(d));
+	modf(d, &i);
+	if (i >= -(double)_smallLimit && i < (double)_smallLimit) return _small((long long)i);
+	if (i - i == 0)			/* finite */
+	  {
+	    d= ldexp(frexp(i, &e), 27);	/* the 53 bits of the fraction, in two parts */
+	    v_high=	_small((long)d);
+	    v_low=	_small((long)ldexp(modf(d, &i), 26));
+	    v_exponent= _small(e - 53);
+	  }
+    }.
+    high == nil ifTrue: [^self primitiveFailed].
+    ^high * 67108864 + low bitShift: exponent
+]
 
 Float fractionPart
 [

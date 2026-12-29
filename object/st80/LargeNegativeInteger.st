@@ -24,7 +24,14 @@ LargeNegativeInteger : LargePositiveInteger ()
 
 LargeNegativeInteger size_: _size value_: _bytes
 [
-    ^self withBytes: (ByteArray size_: _size value_: _bytes)
+    ^(self withBytes: (ByteArray size_: _size value_: _bytes)) normalize
+]
+
+LargeNegativeInteger _integerValue
+[
+    | _value |
+    _value := super _integerValue.
+    { return (oop)-(unsigned long)v__value; }.
 ]
 
 LargeNegativeInteger normalize
@@ -36,7 +43,7 @@ LargeNegativeInteger normalize
      (self digitAt: len) = 0]
 	whileTrue: [len := len - 1].
     "Now check if in SmallInteger range"
-    sLen := 4  "SmallInteger minVal digitLength".
+    sLen := SmallInteger minVal digitLength.
     len <= sLen
 	ifTrue:
 	   [minVal := SmallInteger minVal.

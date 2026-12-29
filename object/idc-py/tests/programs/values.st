@@ -11,13 +11,21 @@ P firstOver2: c	[ c do: [:e | e > 2 ifTrue: [^e]]. ^nil ]
 
 [
   | m |
-  "limits of SmallInteger, and the way to large integers"
-  SmallInteger maxVal println.
-  SmallInteger minVal println.
-  (SmallInteger maxVal + 1) println.
-  (SmallInteger minVal - 1) println.
-  (1073741824 - 1) isSmallInteger println.
-  1073741824 isSmallInteger println.
+  "the limits of SmallInteger depend on the machine, but these results do not"
+  (SmallInteger maxVal + 1 + SmallInteger minVal) println.
+  (SmallInteger minVal - 1 + 1 == SmallInteger minVal) println.
+  SmallInteger maxVal isSmallInteger println.
+  (SmallInteger maxVal + 1) isSmallInteger println.
+  (SmallInteger minVal - 1) isSmallInteger println.
+  1073741823 isSmallInteger println.
+  "equality of large integers"
+  ((1 << 70) = (1 << 70)) println.
+  ((1 << 70) = (1 << 71)) println.
+  ((1 << 70) = nil) println.
+  (1099511627776 hash = (1 << 40) hash) println.
+  "floating-point numbers"
+  3000000000.75 truncated println.
+  -1.0e30 truncated println.
   "products that overflow 32 bits"
   (65536 * 65536) println.
   (-65536 * 65536) println.
@@ -41,7 +49,8 @@ P firstOver2: c	[ c do: [:e | e > 2 ifTrue: [^e]]. ^nil ]
   (-5 bitXor: 3) println.
   "raw values in constructors"
   3.5 println.
-  #{1 2 3000000000 1073741823} println.
+  #{1 2 3000000000 1073741823 -1 -2147483648} println.
+  (#{-1} integerAt: 1) println.
   #[1 2 255] println.
   #(1 $a 'b' (c 1.5) 1073741824) println.
   "extra arguments: more than the registers hold"

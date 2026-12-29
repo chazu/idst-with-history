@@ -36,7 +36,7 @@ Integer / aNumber
     aNumber isInteger
 	ifTrue:
 	   [quoRem := self digitDiv: aNumber abs neg: self negative ~~ aNumber negative.
-	    ^(quoRem at: 2) = 0
+	    ^(quoRem at: 2) normalize = 0
 		ifTrue:  [(quoRem at: 1) normalize]
 		ifFalse: [(Fraction numerator: self denominator: aNumber) reduced]].
     ^aNumber adaptToInteger: self andSend: #/

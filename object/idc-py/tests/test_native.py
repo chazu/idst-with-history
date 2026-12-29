@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+import integers
 from idcpy.build import OBJECT, Builder
 from idcpy.selfhost import NativeBuilder
 
@@ -34,6 +35,17 @@ def run(builder, program, *arguments, **options):
 def test_values(builder):
     assert "warning:" not in builder.program(PROGRAMS / "values.st")
     assert run(builder, "values") == (PROGRAMS / "values.expected").read_text()
+
+
+def test_integers(builder, native):
+    """The results must agree with Python, and idc1 must write the same C for all literals."""
+    text, expected = integers.program()
+    source = builder.directory / "integers.st"
+    source.write_text(text)
+    assert "warning:" not in builder.program(source, "-O0")  # with -O1, the C compiler needs a minute
+    assert run(builder, "integers") == expected
+    native.generate(source, "program")
+    assert native.differences() == []
 
 
 def test_slot_information(builder):

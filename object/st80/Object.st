@@ -67,10 +67,10 @@ Object _newPointers: anInteger	{ return (oop)_libid->palloc(((size_t)v_anInteger
 Object _newWords: anInteger	{ return (oop)_libid->balloc(((size_t)v_anInteger >> 1) * sizeof(int)); }
 Object _newBytes: anInteger	{ return (oop)_libid->balloc(((size_t)v_anInteger >> 1) * sizeof(char)); }
 
-SmallInteger value_: _int	{ return (oop)(long)((((int)(long)v__int) << 1) | 1); }
-SmallInteger _integerValue	{ return (oop)(long)(((int)(long)self) >> 1); }
+SmallInteger value_: _long	{ return _small((long)v__long); }
+SmallInteger _integerValue	{ return (oop)((long)self >> 1); }
 
-SmallInteger print		{ return (oop)(long)(fprintf(stdout, "%d", (int)(long)self >> 1) << 1 | 1); }
+SmallInteger print		{ return (oop)(long)(fprintf(stdout, "%ld", (long)self >> 1) << 1 | 1); }
 
 Object yourself	[]
 
@@ -212,7 +212,7 @@ SmallInteger <= aNumber
 
 SmallInteger + aNumber
 [
-    { if ((long)v_aNumber & 1) return (oop)(long)((int)(long)v_self + (int)(long)v_aNumber - 1); }.
+    { if ((long)v_aNumber & 1) return (oop)((long)v_self + (long)v_aNumber - 1); }.
     ^super + aNumber
 ]
 

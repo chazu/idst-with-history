@@ -52,10 +52,14 @@ The single-letter options are those of the original. `idc1 --help` lists them. T
 | Call of a method | through a variadic type, which fails on Apple arm64 | through a type with the exact number of `oop` parameters |
 | C values in a send | `int`, where the method reads the width of a pointer | cast to `oop` |
 | Slot offset and size | multiples of 4 | `offsetof` and `sizeof` |
-| Integer arithmetic | `int`, and the check depends on overflow | `long long`, which cannot overflow here |
+| Integer arithmetic | `int`, and the check depends on overflow | `long long`, with a check that does not depend on overflow |
 | `...` in a method | `va_list` | an array that the sender supplies |
 
-A `SmallInteger` has 31 bits on every machine, because the primitives in `st80` assume that. Larger values become large integers.
+A `SmallInteger` has one bit less than a pointer: 63 bits on 64-bit machines, and 31 bits on 32-bit machines. Larger values become large integers. The macros `_isSmall` and `_small`, at the start of each C file, hold this limit. The primitives in `st80` and in `function/objects` use them.
+
+The generated C is the same for all machines. A literal that needs more than 31 bits is thus always made from its bytes, with `size_:value_:`. That method answers a `SmallInteger` if the value fits.
+
+An element of a `WordArray` literal has 32 bits, and can be negative. The original loses the sign.
 
 A send supplies the array for `...` only if it has more arguments than its selector names, as in `foo: 1 : 2`. After the last argument, `...` answers nil. C code in a method with `...` cannot use `va_arg`.
 

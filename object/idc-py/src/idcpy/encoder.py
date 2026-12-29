@@ -305,7 +305,7 @@ class Encoder:
 
     def encode_literal(self, node):
         """Equal literals in one method share a tag."""
-        key = node.key
+        key = node.key(self.options.original)
         if key not in self.literal_tags:
             self.literals.append(node)
             self.literal_tags[key] = self.next_tag()

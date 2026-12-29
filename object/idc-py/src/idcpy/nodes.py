@@ -54,8 +54,7 @@ class LiteralNode(Node):
         super().__init__(position)
         self.value = value
 
-    @property
-    def key(self):
+    def key(self, original):
         """Literals with equal keys, in the same method, share one object."""
         return type(self), self.value
 
@@ -78,10 +77,9 @@ class IntegerNode(LiteralNode):
             return "integer"
         return "largeNegativeInteger" if self.value < 0 else "largePositiveInteger"
 
-    @property
-    def key(self):
-        # LargeInteger has no "=" or hash of its own, so equal ones do not share.
-        return super().key if is_small(self.value) else (type(self), id(self))
+    def key(self, original):
+        # In the original, LargeInteger has no "=" or hash of its own, so equal ones do not share.
+        return (type(self), id(self)) if original and not is_small(self.value) else super().key(original)
 
     def tag_check_for(self, argument):
         return argument.tag_check_from_integer() if is_small(self.value) else super().tag_check_for(argument)
@@ -139,16 +137,21 @@ class ByteArrayNode(LiteralNode):
 class WordArrayNode(LiteralNode):
     type_name = "wordArray"
 
-    @property
-    def key(self):
-        return super().key if all(map(is_small, self.value)) else (type(self), id(self))
+    def key(self, original):
+        if original and not all(map(is_small, self.value)):
+            return type(self), id(self)
+        return super().key(original)
 
     def encode(self, encoder):
-        """WordArray at:put: loses the sign of a negative element."""
+        """In the original, WordArray at:put: loses the sign of a negative element."""
+        original = encoder.options.original
         for value in self.value:
-            if abs(value) > 0xFFFFFFFF:
+            if not (-0xFFFFFFFF if original else -0x80000000) <= value <= 0xFFFFFFFF:
                 raise CompileError(f"WordArray element does not fit in 32 bits: {value}", self.position)
-        self.value = tuple(value & 0x7FFFFFFF if is_small(value) else abs(value) for value in self.value)
+        if original:
+            self.value = tuple(value & 0x7FFFFFFF if is_small(value) else abs(value) for value in self.value)
+        else:
+            self.value = tuple(value & 0xFFFFFFFF for value in self.value)
         super().encode(encoder)
 
     def gen_definition(self, gen):
@@ -161,9 +164,8 @@ class WordArrayNode(LiteralNode):
 class ArrayNode(LiteralNode):
     type_name = "objectArray"
 
-    @property
-    def key(self):
-        return type(self), tuple(element.key for element in self.value)
+    def key(self, original):
+        return type(self), tuple(element.key(original) for element in self.value)
 
     def encode(self, encoder):
         encoder.require_type(self.type_name, self.position)

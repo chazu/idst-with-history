@@ -4,7 +4,8 @@ The C code is correct for 32-bit and 64-bit machines.  original.py has the text
 of the original, which assumes 32-bit pointers.
 
 Every value in a send is an oop, and every method is called through a pointer
-of exactly its own type.  SmallInteger has 31 bits on all machines.
+of exactly its own type.  A SmallInteger has one bit less than a pointer: _isSmall
+in the C code is the only place that knows the limit.
 
 A value on the stack of the abstract machine is the C variable _N.  Other
 prefixes: v_ is a named variable, l_ a literal, s_ a selector, b_ the function
@@ -52,8 +53,9 @@ SEND = """
 #define _sendv(MSG, N, RCV, ARG...)		_sendx(0, MSG, N, RCV, ##ARG)
 #define _superv(TYP, MSG, N, RCV, ARG...)	_superx(0, TYP, MSG, N, RCV, ##ARG)
 
-#define _isSmall(VALUE)	((VALUE) >= -(1LL << 30) && (VALUE) < (1LL << 30))
-#define _small(VALUE)	((oop)(long)((VALUE) * 2 + 1))
+#define _smallLimit	(1LL << (sizeof(long) * 8 - 2))
+#define _isSmall(VALUE)	((VALUE) >= -_smallLimit && (VALUE) < _smallLimit)
+#define _small(VALUE)	((oop)((unsigned long)(VALUE) << 1 | 1))
 """
 
 GC_ROOTS = """
@@ -570,22 +572,23 @@ class Generator:
         self.checked(tags, send, left, right, result, "_isSmall(_n= _l - _r)")
 
     def multiply(self, tags, send, left, right, result):
-        self.checked(tags, send, left, right, result, "_isSmall(_n= _l * _r)")
+        self.checked(tags, send, left, right, result, "!__builtin_mul_overflow(_l, _r, &_n) && _isSmall(_n)")
 
     def shift(self, tags, send, left, right, result):
-        up = "_r <= 31 && _isSmall(_n= _l * (1LL << _r))"
-        down = "_r >= -31 && _isSmall(_n= _l >> -_r)"
+        up = "_r <= 62 && !__builtin_mul_overflow(_l, 1LL << _r, &_n) && _isSmall(_n)"
+        down = "_r >= -63 && _isSmall(_n= _l >> -_r)"
         self.checked(tags, send, left, right, result, f"(_r >= 0 ? {up} : {down})")
 
     def shift_left(self, tags, send, left, right, result):
-        self.checked(tags, send, left, right, result, "_r >= 0 && _r <= 31 && _isSmall(_n= _l * (1LL << _r))")
+        up = "_r <= 62 && !__builtin_mul_overflow(_l, 1LL << _r, &_n) && _isSmall(_n)"
+        self.checked(tags, send, left, right, result, f"_r >= 0 && {up}")
 
     def shift_right(self, tags, send, left, right, result):
-        self.checked(tags, send, left, right, result, "_r >= 0 && _r <= 31 && _isSmall(_n= _l >> _r)")
+        self.checked(tags, send, left, right, result, "_r >= 0 && _r <= 63 && _isSmall(_n= _l >> _r)")
 
     def checked(self, tags, send, left, right, result, condition):
         """The operands are not integers until the tags are checked, so the
-        condition comes second.  The operation cannot overflow a long long."""
+        condition comes second.  A sum or a difference cannot overflow a long long."""
         self.line("  {")
         self.line(f"    long long _l= (long)_{left} >> 1, _r= (long)_{right} >> 1, _n;")
         self.line(f"    if ({tags} && {condition}) _{result}= _small(_n);  else {send}")

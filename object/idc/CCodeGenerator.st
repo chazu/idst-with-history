@@ -22,7 +22,7 @@
 "I am a code generator for target machines that understand C program source.
  The program is correct for 32-bit and 64-bit machines: every value in a send
  is an oop, and every method is called through a pointer of exactly its own type.
- A SmallInteger has 31 bits on all machines."
+ A SmallInteger has one bit less than a pointer."
 
 CCodeGenerator : CodeGenerator (
     output		"WriteStream on the output program text"
@@ -122,8 +122,9 @@ CCodeGenerator sendText
 #define _sendv(MSG, N, RCV, ARG...)		_sendx(0, MSG, N, RCV, ##ARG)
 #define _superv(TYP, MSG, N, RCV, ARG...)	_superx(0, TYP, MSG, N, RCV, ##ARG)
 
-#define _isSmall(VALUE)	((VALUE) >= -(1LL << 30) && (VALUE) < (1LL << 30))
-#define _small(VALUE)	((oop)(long)((VALUE) * 2 + 1))
+#define _smallLimit	(1LL << (sizeof(long) * 8 - 2))
+#define _isSmall(VALUE)	((VALUE) >= -_smallLimit && (VALUE) < _smallLimit)
+#define _small(VALUE)	((oop)((unsigned long)(VALUE) << 1 | 1))
 '
 ]
 
@@ -294,13 +295,14 @@ CCodeGenerator initialiseLargeInteger: tag constructor: constructor with: anInte
 	genSelector: constructor value; gen: ', 3, ';
 	genVariable: constructor key; gen: ', ';
 	genInteger: anInteger digitLength; gen: ', (oop)"'.
-    anInteger bytes
-	do: [:byte |
-	    self
-		put: $\\;
-		put: (Character digitValue: byte // 64 \\ 8);
-		put: (Character digitValue: byte //  8 \\ 8);
-		put: (Character digitValue: byte       \\ 8)].
+    1 to: anInteger digitLength do: [:index |
+	| byte |
+	byte := anInteger digitAt: index.
+	self
+	    put: $\\;
+	    put: (Character digitValue: byte // 64 \\ 8);
+	    put: (Character digitValue: byte //  8 \\ 8);
+	    put: (Character digitValue: byte       \\ 8)].
     self genl: '");'.
 ]
 
@@ -860,7 +862,7 @@ CCodeGenerator tagged: rcv if: condition selector: sel with: arg location: loc c
 [
     "CONDITION is C code that computes _n from _l and _r, and is true if _n fits in a SmallInteger.
      The operands are integers only if the tags are right, so CONDITION comes after them.
-     The operations cannot overflow a long long."
+     A sum or a difference cannot overflow a long long."
     self
 	genl: '  {';
 	gen:  '    long long _l= (long)'; genLocation: rcv; gen: ' >> 1, _r= (long)'; genLocation: arg; genl: ' >> 1, _n;';
@@ -900,7 +902,7 @@ CCodeGenerator tagged: rcv op: operator selector: sel with: arg location: loc ch
 
 CCodeGenerator tagged: rcv mul: arg location: loc checking: tagCheck
 [
-    self tagged: rcv if: '_isSmall(_n= _l * _r)' selector: '*' with: arg location: loc checking: tagCheck
+    self tagged: rcv if: '!__builtin_mul_overflow(_l, _r, &_n) && _isSmall(_n)' selector: '*' with: arg location: loc checking: tagCheck
 ]
 
 CCodeGenerator tagged: rcv div: arg location: loc checking: tagCheck
@@ -950,18 +952,18 @@ CCodeGenerator tagged: rcv xor: arg location: loc checking: tagCheck
 CCodeGenerator tagged: rcv shift: arg location: loc checking: tagCheck
 [
     self tagged: rcv
-	if: '(_r >= 0 ? _r <= 31 && _isSmall(_n= _l * (1LL << _r)) : _r >= -31 && _isSmall(_n= _l >> -_r))'
+	if: '(_r >= 0 ? _r <= 62 && !__builtin_mul_overflow(_l, 1LL << _r, &_n) && _isSmall(_n) : _r >= -63 && _isSmall(_n= _l >> -_r))'
 	selector: 'bitShift:' with: arg location: loc checking: tagCheck
 ]
 
 CCodeGenerator tagged: rcv left: arg location: loc checking: tagCheck
 [
-    self tagged: rcv if: '_r >= 0 && _r <= 31 && _isSmall(_n= _l * (1LL << _r))' selector: '<<' with: arg location: loc checking: tagCheck
+    self tagged: rcv if: '_r >= 0 && _r <= 62 && !__builtin_mul_overflow(_l, 1LL << _r, &_n) && _isSmall(_n)' selector: '<<' with: arg location: loc checking: tagCheck
 ]
 
 CCodeGenerator tagged: rcv right: arg location: loc checking: tagCheck
 [
-    self tagged: rcv if: '_r >= 0 && _r <= 31 && _isSmall(_n= _l >> _r)' selector: '>>' with: arg location: loc checking: tagCheck
+    self tagged: rcv if: '_r >= 0 && _r <= 63 && _isSmall(_n= _l >> _r)' selector: '>>' with: arg location: loc checking: tagCheck
 ]
 
 CCodeGenerator tagged: rcv rel: operator selector: sel with: arg location: loc checking: tagCheck

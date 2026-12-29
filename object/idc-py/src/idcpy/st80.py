@@ -91,7 +91,11 @@ def read_integer(text):
 
 
 def is_small(value):
-    """True if the value fits a tagged 32-bit integer."""
+    """True if the value is a SmallInteger on every machine: a tagged integer of 32 bits.
+
+    The C code makes every other integer from its bytes, also if the value fits a
+    SmallInteger of the machine that runs the program.  The C code is thus the same
+    for all machines."""
     return -(1 << 30) <= value < 1 << 30
 
 

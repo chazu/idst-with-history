@@ -33,10 +33,15 @@ IntegerNode fromString: aString position: aPosition
     ^self withValue: (Integer readFrom: aStream base: base) position: aPosition.
 ]
 
+"True if the value is a SmallInteger on every machine.  The generated C is the same for all machines,
+ so it makes every other integer from its bytes, also if this machine has a SmallInteger for it."
+
+IntegerNode isSmall	[ ^value between: -1073741824 and: 1073741823 ]
+
 IntegerNode encode: encoder
 [
     constructor := encoder
-	requireType: (value isSmallInteger
+	requireType: (self isSmall
 			ifTrue:  ['integer']
 			ifFalse: [value negative ifTrue: ['largeNegativeInteger'] ifFalse: ['largePositiveInteger']])
 	at: position.
@@ -48,7 +53,7 @@ IntegerNode generate: gen		[ gen loadLiteral: tag to: location ]
 
 IntegerNode genInitialisation: gen
 [
-    value isSmallInteger
+    self isSmall
 	ifTrue:  [gen initialiseInteger:      tag constructor: constructor with: value]
 	ifFalse: [gen initialiseLargeInteger: tag constructor: constructor with: value]
 ]

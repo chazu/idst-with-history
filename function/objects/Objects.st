@@ -30,6 +30,7 @@ Object : _object ()					[ Object := _object ]	"alias"
       Integer : Number ()
         SmallInteger : Integer ()
         LargeInteger : Integer ()
+          LargeNegativeInteger : LargeInteger ()	"only the constructor of negative literals"
   Symbol : Object ( _size _elements )			[ Symbol := _selector ]	"alias"
   Association : Object ( key value )
   Link : Object ( prevLink nextLink )
@@ -72,7 +73,7 @@ false : Object ()
 { pragma: type character SmallInteger }
 { pragma: type integer SmallInteger }
 { pragma: type largePositiveInteger LargeInteger }
-{ pragma: type largeNegativeInteger LargeInteger }
+{ pragma: type largeNegativeInteger LargeNegativeInteger }
 { pragma: type float Float }
 
 { pragma: type byteArray ByteArray }

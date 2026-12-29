@@ -169,18 +169,6 @@ Integer quo: aNumber
     ^aNumber adaptToInteger: self andSend: #quo:
 ]
 
-Integer / aNumber
-[
-    | quoRem |
-    aNumber isInteger
-	ifTrue:
-	    [quoRem := self digitDiv: aNumber abs neg: self negative ~~ aNumber negative.
-	     ^(quoRem at: 2) = 0
-		 ifTrue:  [(quoRem at: 1) normalize]
-		 ifFalse: [self asFloat / aNumber asFloat]].	"xxx Fractional arithmetic elided"
-    ^ aNumber adaptToInteger: self andSend: #/
-]
-
 Integer digitDiv: arg neg: ng
 [
     | quo rem ql d div dh dnh dl qhi qlo j l hi lo r3 a t |
@@ -311,6 +299,7 @@ Integer digitLogic: arg op: op length: len
     rneg := ((neg1 ifTrue: [-1] ifFalse: [0])
 		 perform: op 
 		 with: (neg2 ifTrue: [-1] ifFalse: [0])) < 0.
+    rneg ifTrue: [len := len + 1].	"the magnitude can carry into one more digit"
     result := Integer new: len neg: rneg.
     rz := z1 := z2 := true.
     1 to: result digitLength do: [:i | 
@@ -357,11 +346,9 @@ Integer >> displacement
 
 Integer bitShift: displacement
 [
-    | magnitudeShift |
-    magnitudeShift := self bitShiftMagnitude: displacement.
-    ^((self negative and: [displacement negative]) and: [self anyBitOfMagnitudeFrom: 1 to: displacement negated])
-	ifTrue:  [magnitudeShift - 1]
-	ifFalse: [magnitudeShift]
+    ^(self negative and: [displacement negative])
+	ifTrue:  [(self bitInvert bitShiftMagnitude: displacement) bitInvert]	"round down, not to 0"
+	ifFalse: [self bitShiftMagnitude: displacement]
 ]
 
 Integer bitShiftMagnitude: displacement

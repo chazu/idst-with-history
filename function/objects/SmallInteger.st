@@ -25,7 +25,7 @@
 Object	     isSmallInteger	[ ^false ]
 SmallInteger isSmallInteger	[ ^true ]
 
-SmallInteger identityHash	[ ^self * 17 ]
+SmallInteger identityHash	[ ^(self bitAnd: 0x00ffffff) * 17 ]	"always a SmallInteger"
 
 SmallInteger negated		[ ^0 - self ]
 

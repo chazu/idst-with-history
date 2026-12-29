@@ -39,7 +39,7 @@ WordArray _elements	[ ^_words ]
 WordArray at: anInteger
 [
     | _w |
-    { unsigned int w;
+    { long long w;
       if (((long)v_anInteger & 1) && ((long)v_anInteger > 1) && ((long)v_anInteger <= (long)self->v_size))
         w= (((unsigned int *)self->v__words)[((long)v_anInteger >> 1) - 1]);
       else
@@ -48,11 +48,14 @@ WordArray at: anInteger
 #else
 	return _send(s_primitiveFailed, v_self);
 #endif
-      if (!(w & 0xc0000000)) return (oop)(long)(w << 1 | 1);
-      v__w= (oop)(long)w;
+      if (_isSmall(w)) return _small(w);
+      v__w= (oop)(unsigned long)w;
     }.
     ^LargePositiveInteger value_: _w
 ]
+
+"An element has 32 bits.  It can be any integer from -(1 << 31) to (1 << 32) - 1.
+ at: answers the element without a sign, and integerAt: answers it with a sign."
 
 WordArray at: anInteger put: aWord
 [
@@ -60,13 +63,17 @@ WordArray at: anInteger put: aWord
     {
       if (((long)v_anInteger & 1) && ((long)v_anInteger > 1) && ((long)v_anInteger <= (long)self->v_size) && ((long)v_aWord & 1))
         {
-          ((unsigned int *)self->v__words)[((long)v_anInteger >> 1) - 1]= (unsigned int)(long)v_aWord >> 1;
-          return v_aWord;
+	  long long w= (long)v_aWord >> 1;
+	  if (w >= -(1LL << 31) && w < (1LL << 32))
+	    {
+	      ((unsigned int *)self->v__words)[((long)v_anInteger >> 1) - 1]= (unsigned int)w;
+	      return v_aWord;
+	    }
         }
     }.
     (anInteger isSmallInteger and: [anInteger > 0 and: [anInteger <= size]]) ifFalse: [^self primitiveFailed].
-    (aWord isLargePositiveInteger and: [aWord digitLength == 4]) ifFalse: [^self primitiveFailed].
-    _w := aWord _integerValue.
+    (aWord isInteger and: [(aWord bitShift: -31) between: -1 and: 1]) ifFalse: [^self primitiveFailed].
+    _w := aWord _integerValue.	"only a pointer of 32 bits needs a LargeInteger here"
     { ((unsigned int *)self->v__words)[((long)v_anInteger >> 1) - 1]= (unsigned int)(long)v__w; }.
     ^aWord
 ]
@@ -74,8 +81,8 @@ WordArray at: anInteger put: aWord
 WordArray integerAt: anInteger
 [
     { if (((long)v_anInteger & 1) && ((long)v_anInteger > 1) && ((long)v_anInteger <= (long)self->v_size)) {
-        int w= (((unsigned int *)self->v__words)[((long)v_anInteger >> 1) - 1]);
-        if ((w ^ (w << 1)) >= 0) return (oop)(long)(w << 1 | 1); } }.
+        long long w= ((int *)self->v__words)[((long)v_anInteger >> 1) - 1];
+        if (_isSmall(w)) return _small(w); } }.
     ^self primitiveFailed
 ]
 
