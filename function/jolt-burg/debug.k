@@ -64,9 +64,15 @@
   (lambda (form compiler)
     [ADDRFP4 new]))
     
+;; The C library can use the frame pointer register for other values.  So this answers 0, the end
+;; of the chain, if the saved value cannot be a frame: a caller is above fp, and not far from it.
+
 (define get-caller-fp
   (lambda (fp)
-    (long@ fp)))
+    (let ((caller (long@ fp)))
+      (if (and (< fp caller) (< (- caller fp) 1048576) (== 0 (& caller (- _WORD_SIZE 1))))
+	  caller
+	  0))))
 
 (define get-frame-ip
   (cond
@@ -74,6 +80,7 @@
    ((== 0 (strcmp %sysarch "ppc"))	(lambda (fp) (long@ (get-caller-fp fp) 2)))
    ((== 0 (strcmp %sysarch "arm"))	(lambda (fp) (long@ (get-caller-fp fp) -2)))
    ((== 0 (strcmp %sysarch "aarch64"))	(lambda (fp) (long@ fp 1)))
+   ((== 0 (strcmp %sysarch "x86_64"))	(lambda (fp) (long@ fp 1)))
    (1					(error "architecture not supported"))))
 
 (define dladdr (dlsym "dladdr"))
@@ -93,7 +100,8 @@
 
 (define %top-level-fp (get-current-fp))
 
-(while (get-caller-fp (get-caller-fp %top-level-fp))
+(while (and (get-caller-fp %top-level-fp)
+	    (get-caller-fp (get-caller-fp %top-level-fp)))
   (set %top-level-fp (get-caller-fp %top-level-fp)))
 
 (define _libid_backtrace (dlsym "_libid_backtrace"))
