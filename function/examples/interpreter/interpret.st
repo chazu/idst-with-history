@@ -39,34 +39,61 @@ Context withCode: codeArray receiver: anObject arguments: argumentArray
 
 "----------------------------------------------------------------"
 
-" All interpreted methods cause the following primitive method to be
+" All interpreted methods cause one of the following methods to be
   run.  It creates the Context for the interpreted activation, copies
   arguments (if any) and then asks the Context to run its code to
-  completion. "
+  completion.  A send passes each argument as an ordinary C argument, so
+  there is one method for each number of arguments. "
 
-Object interpretedMethod ...
+Object interpretedMethod
 [
-    | _send nArgs args _args |
-    _send := _closure.
-    { v__closure= (oop)(((struct __send *)v__send)->closure);  v_nArgs= (oop)(((struct __send *)v__send)->nArgs << 1 | 1); }.
-    nArgs > 0 ifTrue: [
-	args := Array new: nArgs.
-	_args := args _elements.
-	{
-	    int i, n= ((struct __send *)v__send)->nArgs;
-	    for (i= 0;  i < n;  ++i) ((oop *)v__args)[i]= va_arg(ap, oop);
-        }.
-    ].
-    ^(Context withCode: _closure data receiver: self arguments: args) run.
+    ^(Context withCode: _closure data receiver: self arguments: nil) run
+]
+
+Object interpretedMethod: a
+[
+    ^(Context withCode: _closure data receiver: self arguments: (Array with: a)) run
+]
+
+Object interpretedMethod: a with: b
+[
+    ^(Context withCode: _closure data receiver: self arguments: (Array with: a with: b)) run
+]
+
+Object interpretedMethod: a with: b with: c
+[
+    ^(Context withCode: _closure data receiver: self arguments: (Array with: a with: b with: c)) run
+]
+
+Object interpretedMethod: a with: b with: c with: d
+[
+    ^(Context withCode: _closure data receiver: self arguments: (Array with: a with: b with: c with: d)) run
 ]
 
 " An interpreted method is stored in a vtable as a closure whose
-  method is Object.interpretedMethod and whose data is the code array
-  to be interpreted. "
+  method is one of the above and whose data is the code array to be
+  interpreted. "
 
-InterpretedMethod := [ Object _methodAt: #interpretedMethod ]
+InterpretedMethods := [
+    Array
+	with: (Object _methodAt: #interpretedMethod)
+	with: (Object _methodAt: #interpretedMethod:)
+	with: (Object _methodAt: #interpretedMethod:with:)
+	with: (Object _methodAt: #interpretedMethod:with:with:)
+	with: (Object _methodAt: #interpretedMethod:with:with:with:)
+]
 
-_vtable interpretedMethodAt: selectorSymbol put: codeArray	[ self methodAt: selectorSymbol put: InterpretedMethod with: codeArray ]
+Symbol numArgs
+[
+    | n first |
+    n := 0.
+    self do: [:c | c == $: ifTrue: [n := n + 1]].
+    n > 0 ifTrue: [^n].
+    first := self at: 0.
+    ^((first between: $a and: $z) or: [(first between: $A and: $Z) or: [first == $_]]) ifTrue: [0] ifFalse: [1]
+]
+
+_vtable interpretedMethodAt: selectorSymbol put: codeArray	[ self methodAt: selectorSymbol put: (InterpretedMethods at: selectorSymbol numArgs) with: codeArray ]
 Object _interpretedMethodAt: selectorSymbol put: codeArray	[ self _vtable interpretedMethodAt: selectorSymbol put: codeArray ]
 
 InterpretedBlockClosure : BlockClosure ( receiver code )
@@ -76,31 +103,39 @@ InterpretedBlockClosure code		[ ^code ]
 
 BlockClosure _nlr			[ ^_nlr ]
 
-" Similarly for interpreted blocks. "
+" Similarly for interpreted blocks.  In a block method, stateful_self is
+  the block and self is the first argument.  (A block without arguments
+  is called without self, so its value is not defined.) "
 
-InterpretedBlockClosure interpretedBlock ...
+InterpretedBlockClosure interpretedBlock
 [
-    | block nArgs args _args |
+    | block |
     block := stateful_self.
-    nArgs := block arity.
-    nArgs > 0 ifTrue: [
-	args := Array new: nArgs.
-	args at: 0 put: self.
-	_args := args _elements.
-	{
-	    int i, n= (long)v_nArgs >> 1;
-	    for (i= 1;  i < n;  ++i) ((oop *)v__args)[i]= va_arg(ap, oop);
-        }.
-    ].
-    ^(Context withCode: block code receiver: block receiver arguments: args) run: block _nlr.
+    ^block runWithArguments: (block arity == 0 ifTrue: [nil] ifFalse: [Array with: self])
 ]
 
-InterpretedBlock := [ InterpretedBlockClosure _methodAt: #interpretedBlock ]
+InterpretedBlockClosure interpretedBlock: b			[ ^stateful_self runWithArguments: (Array with: self with: b) ]
+InterpretedBlockClosure interpretedBlock: b with: c		[ ^stateful_self runWithArguments: (Array with: self with: b with: c) ]
+InterpretedBlockClosure interpretedBlock: b with: c with: d	[ ^stateful_self runWithArguments: (Array with: self with: b with: c with: d) ]
+
+InterpretedBlockClosure runWithArguments: args
+[
+    ^(Context withCode: code receiver: receiver arguments: args) run: _nlr
+]
+
+InterpretedBlocks := [
+    Array
+	with: (InterpretedBlockClosure _methodAt: #interpretedBlock)
+	with: (InterpretedBlockClosure _methodAt: #interpretedBlock)
+	with: (InterpretedBlockClosure _methodAt: #interpretedBlock:)
+	with: (InterpretedBlockClosure _methodAt: #interpretedBlock:with:)
+	with: (InterpretedBlockClosure _methodAt: #interpretedBlock:with:with:)
+]
 
 InterpretedBlockClosure arity: nArgs outer: outerBlock state: stateArray _nlr: _nlrState self: me code: codeArray
 [
     self := self new.
-    _function := InterpretedBlock.
+    _function := InterpretedBlocks at: nArgs.
     _arity    := nArgs _integerValue.
     outer     := outerBlock.
     state     := stateArray.
@@ -138,7 +173,6 @@ Context nlReturn
 
 Object genericGetter
 [
-    { v__closure= (oop)(((struct __send *)v__closure)->closure); }.
     ^self instVarAt: _closure data.
 ]
 
@@ -150,7 +184,6 @@ Object _genericGetterAt: selectorSymbol put: offsetInteger	[ self _vtable generi
 
 Object genericSetter: anObject
 [
-    { v__closure= (oop)(((struct __send *)v__closure)->closure); }.
     ^self instVarAt: _closure data put: anObject.
 ]
 
@@ -162,7 +195,6 @@ Object _genericSetterAt: selectorSymbol put: offsetInteger	[ self _vtable generi
 
 Object genericConstant
 [
-    { v__closure= (oop)(((struct __send *)v__closure)->closure); }.
     ^_closure data
 ]
 
