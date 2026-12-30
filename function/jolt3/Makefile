@@ -12,7 +12,7 @@ LIBS		= Token.o Parser.o COLAParser.o GrammarParser.o PepsiGrammarGenerator.o
 
 # main has the compiler of jolt2, but not its parser
 
-MAINLIBS	= Token.o Parser.o COLAParser.o RuleParser.o FunctionParser.o RuleGenerator.o Grammar.o
+MAINLIBS	= Token.o Parser.o COLAParser.o RuleParser.o FunctionParser.o RuleGenerator.o Grammar.o StaticCompiler.o
 COMPILER	= Expression.o CompilerOptions.o Compiler.o Instruction.o ReductionGrammar.o Resource.o \
 		  CodeGenerator.o CodeGenerator-local.o CodeMemory.o Options.o
 
@@ -60,6 +60,11 @@ Grammar.o main : RuleParser.st FunctionParser.st RuleGenerator.st
 
 test : main .FORCE
 	./main boot.k sanaras.k grammar.k
+
+# compile Jolt to C, and compile and run the C code
+
+statictest : main .FORCE
+	$(MAKE) -C statictest
 
 timep : pepsi
 	for i in $(OBJECTS)/*.st; do \time ./pepsi $$i; done # ; cat $(OBJECTS)/*.st | wc -l
@@ -115,6 +120,7 @@ CGrammarGenerator.st : CGrammarGenerator.g g2st
 
 clean : .FORCE
 	rm -rf *~ *.so *.so.c *.o *.o.c .gdb_history g2st main RuleParser.st FunctionParser.st RuleGenerator.st *.new *.exe *.dSYM
+	$(MAKE) -C statictest clean
 
 tidy : clean
 

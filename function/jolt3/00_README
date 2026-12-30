@@ -26,5 +26,53 @@ An expression can contain a grammar, with the syntax of ../jolt2/ColaGrammar.st:
 '->N' and '<-' work.  '=>N' and '<=', which wait for the end of the match in
 jolt2, are not in RuleParser.g.  No .k file here uses them.
 
-The Makefile also has rules for programs that were planned in 2008, but whose
-source files do not exist: pepsi, irtest, ia32, ecma, g2c and tester.
+Static code
+-----------
+
+main can also write C code instead of machine code.  The files after the option
+-o are static:
+
+    ./main boot.k -o hello.c hello.k
+    cc -I. hello.c -o hello
+
+StaticCompiler.st writes the C code, and static.h has the support for it.
+
+    (entry NAME (lambda ...))	a C function.  All parameters and the result have
+				the size of a pointer.  main becomes the C main.
+    (entry NAME 1 "a" foo)	an array of words
+    (entry NAME "text")		an array of characters
+    (static) (dynamic)		change the mode for the rest of the file
+    (static E...) (dynamic E...)	change the mode for some expressions
+
+In static mode
+
+  - Top-level expressions become a part of the program.  They run before the
+    first call of an entry.
+  - (syntax ...), grammars without a quote, and (load "file") run in the
+    compiler.  The program contains their results.
+  - A name that only dynamic code defines, like printf in boot.k, gets all its
+    top-level definitions in their original order.  The program runs the
+    definitions again, so it does not see a later change by (set ...).
+  - A syntax function can use names that static code defines.
+  - A quoted object can be a symbol, a string, a number or a list, but not a
+    grammar.
+
+A program that uses quoted objects or sends messages needs libid.  Compile it as
+a module, and import it in the same way as a module from idc:
+
+    cc -shared -fPIC -I. point.c -o point.so		on macOS: -bundle -undefined dynamic_lookup
+
+The initialisation function is __id__init__.  To link several modules into one
+program, give each one a name: -DJOLT_INIT=__id__init__point.
+
+If a grammar sends the message eval to an expression, the expression runs in the
+compiler.  The message evaluate adds it to the program in static mode.
+
+    make statictest		compile the files in statictest to C and run them
+
+Other rules
+-----------
+
+The Makefile also has rules for these programs: pepsi, irtest, ia32, ecma, g2c
+and tester.  The authors planned them in 2008, but their source files do not
+exist.

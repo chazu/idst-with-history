@@ -17,6 +17,12 @@
  * They also extend the sign of an int result to a word.
  */
 
+/* The static code of jolt3 has no _libid, and defines this name. */
+
+#ifndef JOLT_DLSYM
+# define JOLT_DLSYM	_libid->dlsym
+#endif
+
 #if defined(__APPLE__) && defined(__aarch64__)
 
 # include <stdio.h>
@@ -40,7 +46,7 @@ static long jolt_ioctl   (int fd, unsigned long request, long arg)		{ return ioc
 
 static void *jolt_dlsym(void *handle, const char *name)
 {
-  void *address= _libid->dlsym(handle, name);
+  void *address= JOLT_DLSYM(handle, name);
 # define JOLT_REPLACE(FUNCTION)	if (address == (void *)FUNCTION) return (void *)jolt_##FUNCTION
   JOLT_REPLACE(printf);
   JOLT_REPLACE(fprintf);
@@ -58,7 +64,7 @@ static void *jolt_dlsym(void *handle, const char *name)
 
 #else
 
-# define jolt_dlsym	_libid->dlsym
+# define jolt_dlsym	JOLT_DLSYM
 
 #endif
 
