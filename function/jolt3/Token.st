@@ -1,9 +1,11 @@
 { import: Objects }
 
-Token : Object ( value next properties )
+Token : Object ( value next properties offset )
 
 Token value		[ ^value ]
 Token next		[ ^next ]
+Token index		[ ^offset ]
+Token index: anInteger	[  offset := anInteger ]
 Token next: aToken	[ ^next := aToken ]
 
 Token propertyAt: aKey			[ ^properties ifTrue: [properties at: aKey ifAbsent: []] ]
@@ -97,7 +99,7 @@ TokenStream printOn: aStream
 
 "----------------------------------------------------------------"
 
-TokenInputStream : TokenStream ( stream line last )
+TokenInputStream : TokenStream ( stream line last count )
 
 Object tokenStream	[ ^TokenInputStream on: self ]
 
@@ -106,14 +108,20 @@ TokenInputStream on: aCollection
     self := self new.
     stream := aCollection readStream.
     line := 1.
+    count := 0.
     stream atEnd ifFalse: [input := self readToken].
 ]
 
 TokenInputStream readToken
 [
     last == $\n ifTrue: [line := line + 1].
-    ^Token withValue: (last := stream next)
+    count := count + 1.
+    ^(Token withValue: (last := stream next)) index: count - 1
 ]
+
+"The number of elements before the position"
+
+TokenInputStream index		[ ^input ifTrue: [input index] ifFalse: [count] ]
 
 "The line of the last element that was read from the stream.  After a syntax error this is the
  line where the parser had to stop."

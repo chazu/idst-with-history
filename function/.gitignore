@@ -18,6 +18,8 @@ CodeGenerator-local.st
 /jolt3/g2st
 /jolt3/main
 /jolt3/FunctionParser.st
+/jolt3/RuleGenerator.st
+/jolt3/RuleParser.st
 /jolt3/boot/main
 /jolt3/boot/main[0-3]
 /jolt3/boot/*[1-3].st

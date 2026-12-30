@@ -12,7 +12,7 @@ LIBS		= Token.o Parser.o COLAParser.o GrammarParser.o PepsiGrammarGenerator.o
 
 # main has the compiler of jolt2, but not its parser
 
-MAINLIBS	= Token.o Parser.o COLAParser.o FunctionParser.o
+MAINLIBS	= Token.o Parser.o COLAParser.o RuleParser.o FunctionParser.o RuleGenerator.o Grammar.o
 COMPILER	= Expression.o CompilerOptions.o Compiler.o Instruction.o ReductionGrammar.o Resource.o \
 		  CodeGenerator.o CodeGenerator-local.o CodeMemory.o Options.o
 
@@ -52,10 +52,14 @@ reboot : boot .FORCE
 main : main.st $(MAINLIBS) $(JOLT2)/jolt.a
 	$(IDC) $(IDFLAGS) main.st $(MAINLIBS) $(addprefix $(JOLT2)/,$(COMPILER)) $(IDLIBS) -o $@ $(CLIBS)
 
-FunctionParser.st : FunctionParser.g g2st
+FunctionParser.o : RuleParser.st
+
+Grammar.o main : RuleParser.st FunctionParser.st RuleGenerator.st
+
+.PRECIOUS : RuleParser.st FunctionParser.st RuleGenerator.st
 
 test : main .FORCE
-	./main -L$(JOLT2) boot.k $(JOLT2)/sanaras.k
+	./main boot.k sanaras.k grammar.k
 
 timep : pepsi
 	for i in $(OBJECTS)/*.st; do \time ./pepsi $$i; done # ; cat $(OBJECTS)/*.st | wc -l
@@ -110,7 +114,7 @@ CGrammarGenerator.st : CGrammarGenerator.g g2st
 	$(IDC) $(IDFLAGS) -s $< -o $@
 
 clean : .FORCE
-	rm -rf *~ *.so *.so.c *.o *.o.c .gdb_history g2st main FunctionParser.st *.new *.exe *.dSYM
+	rm -rf *~ *.so *.so.c *.o *.o.c .gdb_history g2st main RuleParser.st FunctionParser.st RuleGenerator.st *.new *.exe *.dSYM
 
 tidy : clean
 

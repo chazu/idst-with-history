@@ -1,6 +1,6 @@
 " main.st -- read and evaluate files of Jolt expressions
 
-  The parser comes from FunctionParser.g.  The compiler is the one in ../jolt2.
+  The parser comes from FunctionParser.g.  The compiler and the .k files are the ones in ../jolt2.
 "
 
 { import: Object }
@@ -13,6 +13,7 @@
 { import: Options }
 
 { import: FunctionParser }
+{ import: Grammar }
 
 "The parser makes TokenGroups.  The compiler and the .k files need Expressions."
 
@@ -44,9 +45,9 @@ ColaEvaluator next
 [
     | parser near |
     parser := FunctionParser new.
-    (parser start  :input) ifTrue: [^parser result].
-    (parser finish :input) ifTrue: [^nil].
     parser Spacing :input.
+    input atEnd ifTrue: [^nil].
+    (parser start :input) ifTrue: [^parser result].
     near := input printString.
     self error: 'syntax error near: ', (near copyFrom: 0 to: (near size min: 60) - 1)
 ]
@@ -64,6 +65,16 @@ ColaEvaluator evaluateAll
     CurrentEvaluator := outer.
 ]
 
+"A grammar without a quote reads the input after the expression that contains it.  The result is an
+ expression that replaces the grammar.  The syntax apply-grammar is in ../jolt2/boot.k."
+
+ColaEvaluator input	[ ^input ]
+
+Grammar translate: aCompiler
+[
+    ^(Expression with: #'apply-grammar' with: self with: CurrentEvaluator input) translate: aCompiler
+]
+
 ColaEvaluator printPosition
 [
     StdErr nextPutAll: name; nextPut: $:; print: input line; nextPutAll: ': '.
@@ -71,7 +82,10 @@ ColaEvaluator printPosition
 
 ColaEvaluator readFileNamed: fileName
 [
-    self readFile: (fileName = '-' ifTrue: [StdIn] ifFalse: [File open: fileName])
+    self readFile:
+	(fileName = '-'
+	    ifTrue:  [StdIn]
+	    ifFalse: [(File openIfPresent: fileName) ifNil: [File open: Options libdir, '/', fileName]])
 ]
 
 "boot.k sends this message, with a file or a string."
@@ -109,7 +123,7 @@ _object doesNotUnderstand: aSelector
 
 [
     | done |
-    Options libdir: (OS argumentAt: 0) dirname.
+    Options libdir: (OS argumentAt: 0) dirname, '/../jolt2'.
     OS arguments do:
 	[:arg |
 	    ((Options parseOption: arg) or: [CompilerOptions parseOption: arg])

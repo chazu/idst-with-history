@@ -4,14 +4,13 @@
 % read the space after an expression: input from a terminal would have to wait
 % for the next line before it could evaluate the expression.
 
-FunctionParser : COLAParser ()
+FunctionParser : RuleParser ()
 
 Comment		= ';' (!EndOfLine .)*
 
 start		= Spacing Form:f				-> { f asExpression }
-finish		= Spacing EndOfFile
 
-Form		= Number | Name | String | List | Send | Quotation | Grammar
+Form		= Number | Name | String | List | Send | Quotation | RuleSet
 
 List		= '(' (Spacing Form)*:f Spacing ')'		-> `(,@f)
 
@@ -50,5 +49,3 @@ Message		= .:r ( Keyword:s Spacing Form:a		-> `(,a) :l
 		      )
 Keyword		= (Word ':')$
 Word		= [a-zA-Z_] [a-zA-Z_0-9]*
-
-Grammar		= '{' <error 'a grammar inside an expression is not supported'>

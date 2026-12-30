@@ -12,9 +12,19 @@ main reads and evaluates files of Jolt expressions.  The parser is
 FunctionParser.g.  The compiler comes from ../jolt2.
 
     make main
-    make test		run the tests of jolt2
+    make test		run the tests of jolt2, and grammar.k
     ./main boot.k FILE...
 
-main cannot yet read a grammar inside an expression, as in ../jolt2/boot.k.
+If a file is not in the current directory, main looks in ../jolt2.
+
+An expression can contain a grammar, with the syntax of ../jolt2/ColaGrammar.st:
+
+    RuleParser.g	reads the grammar
+    RuleGenerator.g	makes a Jolt expression from a rule, at the first use
+    Grammar.st		has the objects: Grammar, GrammarRule and Matcher
+
+'->N' and '<-' work.  '=>N' and '<=', which wait for the end of the match in
+jolt2, are not in RuleParser.g.  No .k file here uses them.
+
 The Makefile also has rules for programs that were planned in 2008, but whose
 source files do not exist: pepsi, irtest, ia32, ecma, g2c and tester.
