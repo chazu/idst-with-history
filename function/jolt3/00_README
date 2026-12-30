@@ -1,1 +1,20 @@
-there is currently nothing useful in this directory
+jolt3 has two programs.
+
+g2st reads a grammar (NAME.g) and writes a parser in Pepsi (NAME.st).
+Its own parser and generator are grammars too: COLAParser.g, GrammarParser.g
+and PepsiGrammarGenerator.g.
+
+    make g2st		build it from the .st files here
+    make check		build it from boot, and compare the .st files that it writes
+    make reboot		the same, then use the new .st files here
+
+main reads and evaluates files of Jolt expressions.  The parser is
+FunctionParser.g.  The compiler comes from ../jolt2.
+
+    make main
+    make test		run the tests of jolt2
+    ./main boot.k FILE...
+
+main cannot yet read a grammar inside an expression, as in ../jolt2/boot.k.
+The Makefile also has rules for programs that were planned in 2008, but whose
+source files do not exist: pepsi, irtest, ia32, ecma, g2c and tester.

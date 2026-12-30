@@ -1,26 +1,6 @@
 { import: Objects }
 
-Tokens := [ nil ]
-
-Token : Object ( value next properties nextToken )
-
-Token new
-[
-    self := super new.
-    nextToken := Tokens.
-    Tokens := self.
-]
-
-Token printAllStats
-[
-    [Tokens] whileTrue: [Tokens := Tokens printStats]
-]
-
-Token printStats
-[
-    properties ifTrue: [properties size println].
-    ^nextToken
-]
+Token : Object ( value next properties )
 
 Token value		[ ^value ]
 Token next		[ ^next ]
@@ -117,7 +97,7 @@ TokenStream printOn: aStream
 
 "----------------------------------------------------------------"
 
-TokenInputStream : TokenStream ( stream )
+TokenInputStream : TokenStream ( stream line last )
 
 Object tokenStream	[ ^TokenInputStream on: self ]
 
@@ -125,18 +105,30 @@ TokenInputStream on: aCollection
 [
     self := self new.
     stream := aCollection readStream.
-    stream atEnd ifFalse: [input := Token withValue: stream next].
+    line := 1.
+    stream atEnd ifFalse: [input := self readToken].
 ]
+
+TokenInputStream readToken
+[
+    last == $\n ifTrue: [line := line + 1].
+    ^Token withValue: (last := stream next)
+]
+
+"The line of the last element that was read from the stream.  After a syntax error this is the
+ line where the parser had to stop."
+
+TokenInputStream line		[ ^line ]
 
 TokenInputStream atEnd		[ ^input isNil and: [stream atEnd] ]
 TokenInputStream notAtEnd	[ ^input or: [stream atEnd not] ]
 
 TokenInputStream nextToken
 [
-    | token next |
+    | token |
     input ifFalse: [^nil].
     token := input.
-    input next ifFalse: [stream atEnd ifFalse: [input next: (next := Token withValue: stream next)]].
+    input next ifFalse: [stream atEnd ifFalse: [input next: self readToken]].
     input := input next.
     "StdErr tab; tab; nextPutAll: '>>> '; println: token."
     ^token
@@ -144,10 +136,10 @@ TokenInputStream nextToken
 
 TokenInputStream next
 [
-    | token next |
+    | token |
     input ifFalse: [^nil].
     token := input.
-    input next ifFalse: [stream atEnd ifFalse: [input next: (next := Token withValue: stream next)]].
+    input next ifFalse: [stream atEnd ifFalse: [input next: self readToken]].
     input := input next.
     "StdErr tab; tab; nextPutAll: '>>> '; println: token."
     ^token value

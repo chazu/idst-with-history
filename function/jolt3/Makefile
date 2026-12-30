@@ -1,19 +1,46 @@
 OS		= $(shell ./idc -C os)
 
 OBJECTS		= ../objects
+JOLT2		= ../jolt2
 IDC		= ./idc
 OFLAGS		= -g
 
-IDFLAGS		= $(OFLAGS) -I$(OBJECTS)
+IDFLAGS		= $(OFLAGS) -I$(JOLT2) -I$(OBJECTS)
 IDLIBS		= $(OBJECTS)/objects.a
 
-LIBS		= Token.o Parser.o COLAParser.o GrammarParser.o PepsiGrammarGenerator.o \
-		  Expression.o
+LIBS		= Token.o Parser.o COLAParser.o GrammarParser.o PepsiGrammarGenerator.o
+
+# main has the compiler of jolt2, but not its parser
+
+MAINLIBS	= Token.o Parser.o COLAParser.o FunctionParser.o
+COMPILER	= Expression.o CompilerOptions.o Compiler.o Instruction.o ReductionGrammar.o Resource.o \
+		  CodeGenerator.o CodeGenerator-local.o CodeMemory.o Options.o
 
 all : g2st main
 
-boot : .FORCE
+# g2st needs these files before it can write them.  Only reboot changes them.
+
+GENERATED	= COLAParser.st GrammarParser.st PepsiGrammarGenerator.st
+
+$(GENERATED) : ;
+
+%.st : %.g g2st
+	./g2st $< > $@.new
+	mv $@.new $@
+
+$(OBJECTS)/objects.a : .FORCE
+	$(SHELL) -ec 'cd $(OBJECTS);  $(MAKE)'
+
+$(JOLT2)/jolt.a : $(OBJECTS)/objects.a .FORCE
+	$(SHELL) -ec 'cd $(JOLT2);  $(MAKE) jolt.a'
+
+boot : $(OBJECTS)/objects.a .FORCE
 	$(MAKE) -j 3 -C boot
+
+# the generator must write its own source again without a difference
+
+check : boot
+	for i in $(GENERATED); do cmp boot/$$i $$i || exit 1; done
 
 reboot : boot .FORCE
 	cp -p boot/COLAParser.st .
@@ -22,11 +49,13 @@ reboot : boot .FORCE
 	$(MAKE) all
 
 
-main : $(LIBS) FunctionParser.o main.st
-	$(IDC) $(IDFLAGS) main.st FunctionParser.o $(LIBS) $(IDLIBS) -o $@ $(CLIBS)
+main : main.st $(MAINLIBS) $(JOLT2)/jolt.a
+	$(IDC) $(IDFLAGS) main.st $(MAINLIBS) $(addprefix $(JOLT2)/,$(COMPILER)) $(IDLIBS) -o $@ $(CLIBS)
 
-FunctionParser.st : FunctionParser.g
-	./g2st $< > $@
+FunctionParser.st : FunctionParser.g g2st
+
+test : main .FORCE
+	./main -L$(JOLT2) boot.k $(JOLT2)/sanaras.k
 
 timep : pepsi
 	for i in $(OBJECTS)/*.st; do \time ./pepsi $$i; done # ; cat $(OBJECTS)/*.st | wc -l
@@ -37,15 +66,9 @@ pepsi : pepsi.st $(LIBS) ObjectParser.o
 ObjectParser.o : ObjectParser.st
 
 ObjectParser.st : ObjectParser.g g2st
-	./g2st $< > $@
 
-
-test : test.st $(LIBS) IRParser.o IA32Generator.o
-	$(IDC) $(IDFLAGS) test.st IRParser.o IA32Generator.o  $(LIBS) $(IDLIBS) -o $@ $(CLIBS)
-
-%.o : %.g
-	./g2st $< > $(@:.o=.st)
-	$(IDC) $(IDFLAGS) -c $(@:.o=.st) -o $@
+irtest : irtest.st $(LIBS) IRParser.o IA32Generator.o
+	$(IDC) $(IDFLAGS) irtest.st IRParser.o IA32Generator.o  $(LIBS) $(IDLIBS) -o $@ $(CLIBS)
 
 
 ia32 : ia32.st $(LIBS) IA32Parser.o
@@ -66,7 +89,7 @@ time : g2st .FORCE
 	wc $(T)
 	time ./g2st $(T) $(T) $(T) $(T) $(T) $(T) $(T) $(T) $(T) $(T) > /dev/null
 
-g2st : g2st.st $(LIBS)
+g2st : g2st.st $(LIBS) $(OBJECTS)/objects.a
 	$(IDC) $(IDFLAGS) g2st.st $(LIBS) $(IDLIBS) -o $@ $(CLIBS)
 
 LIBSC		= Token.o Parser.o COLAParser.o GrammarParser.o CppGrammarGenerator.o
@@ -87,7 +110,9 @@ CGrammarGenerator.st : CGrammarGenerator.g g2st
 	$(IDC) $(IDFLAGS) -s $< -o $@
 
 clean : .FORCE
-	rm -rf *~ *.so *.so.c *.o *.o.c .gdb_history g2st test *.exe *.dSYM
+	rm -rf *~ *.so *.so.c *.o *.o.c .gdb_history g2st main FunctionParser.st *.new *.exe *.dSYM
+
+tidy : clean
 
 spotless : clean
 	rm -rf .gdb_history NONE

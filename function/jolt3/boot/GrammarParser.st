@@ -336,7 +336,9 @@ _ok_ := ((pos1 := TokenGroup new)
  and: [(self BlockBody :inputStream)
  and: [((inputStream peek == 125) ifTrue: [result := inputStream next. 1])]]])
  or: [(inputStream position: pos3)])
- or: [(inputStream notAtEnd and: [result := inputStream next. 1])])]])
+ or: [(self string: '\134{' :inputStream)
+ or: [(self string: '\134}' :inputStream)
+ or: [(inputStream notAtEnd and: [result := inputStream next. 1])]]])]])
  or: [(inputStream position: pos2)])] whileTrue: [(pos1 add: result)]. (result := pos1)]).
 ^_ok_
 ]
@@ -370,14 +372,20 @@ _ok_ := (((pos1 := inputStream position)
 ]
 GrammarParser Element :inputStream
 [
-| i _ok_ pos1 |
+| i s _ok_ pos1 pos2 |
 _ok_ := ((((pos1 := inputStream position)
  and: [((self Identifier :inputStream)
  and: [i := result. 1])
  and: [((result := TokenGroup new) add: #symbol; add: i)]])
  or: [(inputStream position: pos1)])
  or: [(self Unquote :inputStream)
- or: [(self Subgroup :inputStream)]]).
+ or: [(self Subgroup :inputStream)
+ or: [(((pos1 := inputStream position)
+ and: [(((self SingleString :inputStream)
+ or: [(self DoubleString :inputStream)])
+ and: [s := result. 1])
+ and: [((result := TokenGroup new) add: #literalString; add: s)]])
+ or: [(inputStream position: pos1)])]]]).
 ^_ok_
 ]
 GrammarParser Unquote :inputStream
@@ -517,7 +525,7 @@ _ok_ := (((pos1 := inputStream position)
 ]
 GrammarParser Argument :inputStream
 [
-| a x s _ok_ pos1 |
+| a x s n _ok_ pos1 |
 _ok_ := ((((pos1 := inputStream position)
  and: [((self Application :inputStream)
  and: [a := result. 1])
@@ -538,7 +546,12 @@ _ok_ := ((((pos1 := inputStream position)
  and: [((self SingleString :inputStream)
  and: [s := result. 1])
  and: [((result := TokenGroup new) add: #arglit; add: s)]])
- or: [(inputStream position: pos1)])]]]).
+ or: [(inputStream position: pos1)])
+ or: [(((pos1 := inputStream position)
+ and: [((self DecimalInteger :inputStream)
+ and: [n := result. 1])
+ and: [((result := TokenGroup new) add: #arglit; add: n)]])
+ or: [(inputStream position: pos1)])]]]]).
 ^_ok_
 ]
 GrammarParser Literal :inputStream

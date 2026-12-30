@@ -1,4 +1,4 @@
-SUBDIRS = objects jolt-burg jolt2
+SUBDIRS = objects jolt-burg jolt2 jolt3
 
 all : .FORCE
 	$(SHELL) -ec 'for dir in $(SUBDIRS); do ( cd $$dir; $(MAKE) ); done'
